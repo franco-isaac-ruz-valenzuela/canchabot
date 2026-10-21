@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "flask",
+  "fluid": true,
+  "regions": ["gru1"],
+  "functions": {
+    "app.py": {
+      "maxDuration": 120,
+      "excludeFiles": "{.venv/**,.tools/**,.gcloud/**,.firebase/**,test_*.py,*.sqlite*,*.png,*.pdf}"
+    }
+  }
+}

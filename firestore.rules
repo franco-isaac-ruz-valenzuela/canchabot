@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Los usuarios operan a través de Python, que verifica su ID token.
+    // El servidor usa IAM. No se concede acceso directo desde el navegador.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

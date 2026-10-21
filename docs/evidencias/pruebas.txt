@@ -1,0 +1,61 @@
+Fecha Chile: 2026-10-20T23:28:17.291923-03:00
+test_backend_no_invoca_agente_fuera_de_alcance (test_alcance.PruebasAlcance.test_backend_no_invoca_agente_fuera_de_alcance) ... ok
+test_clasificacion_semantica_controla_alcance (test_alcance.PruebasAlcance.test_clasificacion_semantica_controla_alcance) ... ok
+test_demo_saludo_y_datos_de_reserva (test_alcance.PruebasAlcance.test_demo_saludo_y_datos_de_reserva) ... ok
+test_programacion_se_rechaza_sin_llamar_modelo (test_alcance.PruebasAlcance.test_programacion_se_rechaza_sin_llamar_modelo) ... ok
+test_config_no_expone_secreto (test_api.PruebasAPI.test_config_no_expone_secreto) ... ok
+test_cuota_ia_sin_filtrar_detalles (test_api.PruebasAPI.test_cuota_ia_sin_filtrar_detalles) ... ok
+test_identidad_inyectada_y_aislamiento (test_api.PruebasAPI.test_identidad_inyectada_y_aislamiento) ... ok
+test_operaciones_requieren_login (test_api.PruebasAPI.test_operaciones_requieren_login) ... ok
+test_origen_ajeno_no_puede_escribir (test_api.PruebasAPI.test_origen_ajeno_no_puede_escribir) ... ok
+test_origen_vercel_exacto (test_api.PruebasAPI.test_origen_vercel_exacto) ... ok
+test_verificacion_firebase_controla_acceso (test_api.PruebasAPI.test_verificacion_firebase_controla_acceso) ... ok
+test_proyecto_y_emisor (test_api.PruebasIdentidad.test_proyecto_y_emisor) ... ok
+test_rechaza_sin_token (test_api.PruebasIdentidad.test_rechaza_sin_token) ... ok
+test_rechaza_token_falso (test_api.PruebasIdentidad.test_rechaza_token_falso) ... ok
+test_checkpoint_real_tras_reabrir_conexion (test_ep2.PruebasEP2.test_checkpoint_real_tras_reabrir_conexion) ... ok
+test_escenarios_grafo_real (test_ep2.PruebasEP2.test_escenarios_grafo_real) ... ok
+test_memoria_acotada_y_sin_perder_contexto (test_ep2.PruebasEP2.test_memoria_acotada_y_sin_perder_contexto) ... ok
+test_plan_prioriza_validacion_y_limite (test_ep2.PruebasEP2.test_plan_prioriza_validacion_y_limite) ... ok
+test_presupuesto_tecnico_de_herramientas (test_ep2.PruebasEP2.test_presupuesto_tecnico_de_herramientas) ... ok
+test_recuperacion_integrada_al_agente (test_ep2.PruebasEP2.test_recuperacion_integrada_al_agente) ... ok
+test_similitud_sinonimos_entre_sesiones_y_aislamiento (test_ep2.PruebasEP2.test_similitud_sinonimos_entre_sesiones_y_aislamiento) ... ok
+test_config_no_expone_secreto (test_api.PruebasAPI.test_config_no_expone_secreto) ... ok
+test_cuota_ia_sin_filtrar_detalles (test_api.PruebasAPI.test_cuota_ia_sin_filtrar_detalles) ... ok
+test_identidad_inyectada_y_aislamiento (test_api.PruebasAPI.test_identidad_inyectada_y_aislamiento) ... ok
+test_operaciones_requieren_login (test_api.PruebasAPI.test_operaciones_requieren_login) ... ok
+test_origen_ajeno_no_puede_escribir (test_api.PruebasAPI.test_origen_ajeno_no_puede_escribir) ... ok
+test_origen_vercel_exacto (test_api.PruebasAPI.test_origen_vercel_exacto) ... ok
+test_verificacion_firebase_controla_acceso (test_api.PruebasAPI.test_verificacion_firebase_controla_acceso) ... ok
+test_destinatario_e_idempotencia (test_notificaciones.PruebasCorreo.test_destinatario_e_idempotencia) ... ok
+test_gmail_envia_al_usuario_verificado_con_tls (test_notificaciones.PruebasCorreo.test_gmail_envia_al_usuario_verificado_con_tls) ... ok
+test_gmail_fallo_es_privado (test_notificaciones.PruebasCorreo.test_gmail_fallo_es_privado) ... ok
+test_no_envia_a_correo_sin_verificar (test_notificaciones.PruebasCorreo.test_no_envia_a_correo_sin_verificar) ... ok
+test_config_no_expone_secreto (test_notificaciones.PruebasFalloCorreo.test_config_no_expone_secreto) ... ok
+test_cuota_ia_sin_filtrar_detalles (test_notificaciones.PruebasFalloCorreo.test_cuota_ia_sin_filtrar_detalles) ... ok
+test_fallo_no_revierte_reserva (test_notificaciones.PruebasFalloCorreo.test_fallo_no_revierte_reserva) ... ok
+test_identidad_inyectada_y_aislamiento (test_notificaciones.PruebasFalloCorreo.test_identidad_inyectada_y_aislamiento) ... ok
+test_operaciones_requieren_login (test_notificaciones.PruebasFalloCorreo.test_operaciones_requieren_login) ... ok
+test_origen_ajeno_no_puede_escribir (test_notificaciones.PruebasFalloCorreo.test_origen_ajeno_no_puede_escribir) ... ok
+test_origen_vercel_exacto (test_notificaciones.PruebasFalloCorreo.test_origen_vercel_exacto) ... ok
+test_preferencia_aislada (test_notificaciones.PruebasFalloCorreo.test_preferencia_aislada) ... ok
+test_verificacion_firebase_controla_acceso (test_notificaciones.PruebasFalloCorreo.test_verificacion_firebase_controla_acceso) ... ok
+test_cambio_de_condiciones_y_reintento (test_reservas.PruebasReservas.test_cambio_de_condiciones_y_reintento) ... ok
+test_cancelacion_y_aislamiento (test_reservas.PruebasReservas.test_cancelacion_y_aislamiento) ... ok
+test_cinco_canchas_reservan_sin_conflicto_entre_sectores (test_reservas.PruebasReservas.test_cinco_canchas_reservan_sin_conflicto_entre_sectores) ... ok
+test_concurrencia (test_reservas.PruebasReservas.test_concurrencia) ... ok
+test_confirmacion_unica (test_reservas.PruebasReservas.test_confirmacion_unica) ... ok
+test_memoria_tras_reinicio (test_reservas.PruebasReservas.test_memoria_tras_reinicio) ... ok
+test_solapamiento_y_limite_contiguo (test_reservas.PruebasReservas.test_solapamiento_y_limite_contiguo) ... ok
+test_validacion (test_reservas.PruebasReservas.test_validacion) ... ok
+test_cinco_intentos_bloquean_incluso_el_codigo_correcto (test_verificacion_correo.PruebasVerificacion.test_cinco_intentos_bloquean_incluso_el_codigo_correcto) ... ok
+test_codigo_anterior_invalido_tras_reenvio (test_verificacion_correo.PruebasVerificacion.test_codigo_anterior_invalido_tras_reenvio) ... ok
+test_codigo_valido_con_cero_inicial_y_un_solo_uso (test_verificacion_correo.PruebasVerificacion.test_codigo_valido_con_cero_inicial_y_un_solo_uso) ... ok
+test_otro_correo_no_puede_usarlo (test_verificacion_correo.PruebasVerificacion.test_otro_correo_no_puede_usarlo) ... ok
+test_otro_usuario_no_puede_usarlo (test_verificacion_correo.PruebasVerificacion.test_otro_usuario_no_puede_usarlo) ... ok
+test_vencido (test_verificacion_correo.PruebasVerificacion.test_vencido) ... ok
+
+----------------------------------------------------------------------
+Ran 55 tests in 8.241s
+
+OK

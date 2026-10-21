@@ -1,0 +1,11 @@
+.venv
+.env
+*.sqlite*
+*.json
+__pycache__
+.tools
+.git
+*.png
+sources
+.gcloud
+.firebase

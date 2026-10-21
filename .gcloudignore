@@ -1,0 +1,15 @@
+.gcloudignore
+.git
+.env
+.env.*
+.venv
+.tools
+.gcloud
+.firebase
+__pycache__
+*.sqlite*
+*.log
+*.png
+*service-account*.json
+firebase-admin*.json
+sources

@@ -1,0 +1,16 @@
+{
+  "fecha_chile": "2026-10-20T23:28:25.535251-03:00",
+  "ejecutadas": 55,
+  "fallos": 0,
+  "errores": 0,
+  "omitidas": 0,
+  "correcto": true,
+  "alcance": "Pruebas locales; dobles para proveedor LLM, identidad y correo. Sin validación remota de Firestore.",
+  "versiones": {
+    "langchain": "1.4.5",
+    "langchain-core": "1.6.10",
+    "langchain-openai": "1.7.1",
+    "langchain-groq": "1.1.3",
+    "langgraph": "1.2.15"
+  }
+}

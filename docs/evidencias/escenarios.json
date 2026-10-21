@@ -1,0 +1,228 @@
+{
+  "fecha_chile": "2026-10-20T23:29:48.765247-03:00",
+  "alcance": "LangChain, herramientas y SQLite reales; modelo determinista de prueba.",
+  "escenarios": [
+    {
+      "escenario": "libre",
+      "modelo": "doble determinista, no LLM",
+      "correcto": true,
+      "herramientas": [
+        {
+          "herramienta": "planificar",
+          "resultado": {
+            "objetivo": "reservar cancha",
+            "pasos": [
+              "recuperar experiencias",
+              "recuperar contexto",
+              "completar datos",
+              "consultar disponibilidad",
+              "si ocupado, ofrecer alternativas",
+              "crear propuesta con precio",
+              "pedir confirmación por código",
+              "revalidar y guardar reserva"
+            ],
+            "datos_faltantes": [],
+            "estado": "consultar",
+            "siguiente": "consultar disponibilidad antes de proponer",
+            "max_reintentos": 2,
+            "experiencias": []
+          },
+          "estado": "success"
+        },
+        {
+          "herramienta": "disponibilidad",
+          "resultado": {
+            "cancha": 1,
+            "inicio": "2026-10-23 19:00",
+            "fin": "2026-10-23 20:00",
+            "duracion": 60,
+            "precio_clp": 25000,
+            "disponible": true
+          },
+          "estado": "success"
+        },
+        {
+          "herramienta": "proponer",
+          "resultado": {
+            "cancha": 1,
+            "inicio": "2026-10-23 19:00",
+            "fin": "2026-10-23 20:00",
+            "duracion": 60,
+            "precio_clp": 25000,
+            "disponible": true,
+            "token": "820cd6b1f811"
+          },
+          "estado": "success"
+        }
+      ],
+      "respuesta": "Propuesta por 25000 CLP. Falta tu confirmación explícita.",
+      "reservas_alumno": 1
+    },
+    {
+      "escenario": "ocupado",
+      "modelo": "doble determinista, no LLM",
+      "correcto": true,
+      "herramientas": [
+        {
+          "herramienta": "planificar",
+          "resultado": {
+            "objetivo": "reservar cancha",
+            "pasos": [
+              "recuperar experiencias",
+              "recuperar contexto",
+              "completar datos",
+              "consultar disponibilidad",
+              "si ocupado, ofrecer alternativas",
+              "crear propuesta con precio",
+              "pedir confirmación por código",
+              "revalidar y guardar reserva"
+            ],
+            "datos_faltantes": [],
+            "estado": "consultar",
+            "siguiente": "consultar disponibilidad antes de proponer",
+            "max_reintentos": 2,
+            "experiencias": []
+          },
+          "estado": "success"
+        },
+        {
+          "herramienta": "disponibilidad",
+          "resultado": {
+            "cancha": 1,
+            "inicio": "2026-10-23 19:00",
+            "fin": "2026-10-23 20:00",
+            "duracion": 60,
+            "precio_clp": 25000,
+            "disponible": false
+          },
+          "estado": "success"
+        },
+        {
+          "herramienta": "alternativas",
+          "resultado": [
+            {
+              "cancha": 2,
+              "inicio": "2026-10-23 19:00",
+              "fin": "2026-10-23 20:00",
+              "duracion": 60,
+              "precio_clp": 35000,
+              "disponible": true
+            },
+            {
+              "cancha": 3,
+              "inicio": "2026-10-23 19:00",
+              "fin": "2026-10-23 20:00",
+              "duracion": 60,
+              "precio_clp": 25000,
+              "disponible": true
+            },
+            {
+              "cancha": 4,
+              "inicio": "2026-10-23 19:00",
+              "fin": "2026-10-23 20:00",
+              "duracion": 60,
+              "precio_clp": 35000,
+              "disponible": true
+            },
+            {
+              "cancha": 5,
+              "inicio": "2026-10-23 19:00",
+              "fin": "2026-10-23 20:00",
+              "duracion": 60,
+              "precio_clp": 35000,
+              "disponible": true
+            },
+            {
+              "cancha": 2,
+              "inicio": "2026-10-23 19:30",
+              "fin": "2026-10-23 20:30",
+              "duracion": 60,
+              "precio_clp": 35000,
+              "disponible": true
+            }
+          ],
+          "estado": "success"
+        }
+      ],
+      "respuesta": "El horario está ocupado. Encontré 5 alternativas. Elige una antes de continuar.",
+      "reservas_alumno": 0
+    },
+    {
+      "escenario": "datos_insuficientes",
+      "modelo": "doble determinista, no LLM",
+      "correcto": true,
+      "herramientas": [
+        {
+          "herramienta": "planificar",
+          "resultado": {
+            "objetivo": "reservar cancha",
+            "pasos": [
+              "recuperar experiencias",
+              "recuperar contexto",
+              "completar datos",
+              "consultar disponibilidad",
+              "si ocupado, ofrecer alternativas",
+              "crear propuesta con precio",
+              "pedir confirmación por código",
+              "revalidar y guardar reserva"
+            ],
+            "datos_faltantes": [
+              "fecha",
+              "hora",
+              "cancha",
+              "duracion"
+            ],
+            "estado": "datos_incompletos",
+            "siguiente": "preguntar por fecha",
+            "max_reintentos": 2,
+            "experiencias": []
+          },
+          "estado": "success"
+        }
+      ],
+      "respuesta": "Necesito fecha antes de consultar.",
+      "reservas_alumno": 0
+    },
+    {
+      "escenario": "fallo_herramienta",
+      "modelo": "doble determinista, no LLM",
+      "correcto": true,
+      "herramientas": [
+        {
+          "herramienta": "planificar",
+          "resultado": {
+            "objetivo": "reservar cancha",
+            "pasos": [
+              "recuperar experiencias",
+              "recuperar contexto",
+              "completar datos",
+              "consultar disponibilidad",
+              "si ocupado, ofrecer alternativas",
+              "crear propuesta con precio",
+              "pedir confirmación por código",
+              "revalidar y guardar reserva"
+            ],
+            "datos_faltantes": [],
+            "estado": "consultar",
+            "siguiente": "consultar disponibilidad antes de proponer",
+            "max_reintentos": 2,
+            "experiencias": []
+          },
+          "estado": "success"
+        },
+        {
+          "herramienta": "disponibilidad",
+          "resultado": {
+            "error": "La herramienta no está disponible. No afirmes disponibilidad ni éxito.",
+            "tipo": "operativo",
+            "reintentable": true,
+            "max_reintentos": 2
+          },
+          "estado": "error"
+        }
+      ],
+      "respuesta": "La consulta falló. Necesito corregir los datos o intentar en otro momento.",
+      "reservas_alumno": 0
+    }
+  ]
+}
