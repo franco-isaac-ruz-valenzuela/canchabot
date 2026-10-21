@@ -59,3 +59,13 @@ Las claves de idempotencia evitan duplicados durante la ventana del proveedor.
 No hay reintentos automáticos ni recordatorios programados en esta versión.
 Sin dominio propio verificado, onboarding@resend.dev solo admite el correo
 del titular de Resend para pruebas; otros usuarios requieren verificar dominio.
+
+## Webpay de prueba
+
+Esta versión incorpora Webpay Plus de integración. `WEBPAY_TEST_ENABLED=true`
+habilita las opciones de pago. No requiere credenciales reales de comercio.
+Dejar `PUBLIC_BASE_URL` sin definir para usar el dominio de Vercel, o configurarlo
+con el origen HTTPS exacto de esta versión del backend. El retorno público
+`/api/webpay/retorno` comprueba el token con Transbank antes de acreditar el pago.
+Los intentos se guardan en la colección `pagos_webpay` mediante el backend.
+Consultar [Webpay de prueba](docs/WEBPAY_PRUEBAS.md) para tarjetas y límites.

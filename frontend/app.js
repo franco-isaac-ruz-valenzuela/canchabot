@@ -19,21 +19,122 @@ async function api(path,data) {
  if(!r.ok)throw Error(j.error||'No se pudo completar la solicitud.');
  return j;
 }
-function bubble(text,rol){$('messages').append(el('div',text,'bubble '+(rol==='user'?'user':'')));$('messages').scrollTop=$('messages').scrollHeight;}
+const opcionesChat=[
+ ['Precios','¿Cuánto cuesta cada cancha?'],
+ ['Horarios','¿Qué horarios tienen las canchas?'],
+ ['Disponibilidad','Quiero consultar disponibilidad para reservar una cancha.'],
+ ['Mis reservas','Muéstrame mis reservas'],
+ ['Cancelar reserva','¿Cómo puedo cancelar una reserva?']
+];
+let chatEnCurso=false;
+function bubble(text,rol){
+ for(const opciones of document.querySelectorAll('#messages .chat-options'))opciones.remove();
+ const mensaje=el('div',text,'bubble '+(rol==='user'?'user':''));
+ if(rol==='assistant' && (text.includes('solo puedo ayudarte con las canchas') || text.startsWith('¡Hola! Te ayudo'))){
+  const opciones=el('div',undefined,'chat-options');
+  opciones.setAttribute('role','group');opciones.setAttribute('aria-label','Elige qué quieres consultar');
+  for(const [etiqueta,consulta] of opcionesChat){
+   const boton=el('button',etiqueta);boton.type='button';boton.disabled=chatEnCurso;boton.setAttribute('aria-label',etiqueta);
+   boton.onclick=()=>enviarMensajeChat(consulta);opciones.append(boton);
+  }
+  mensaje.append(opciones);
+ }
+ $('messages').append(mensaje);$('messages').scrollTop=$('messages').scrollHeight;
+}
+async function enviarMensajeChat(text){
+ text=text.trim();if(!text||chatEnCurso)return;
+ chatEnCurso=true;const enviar=$('chat').querySelector('button');enviar.disabled=true;
+ $('chat').setAttribute('aria-busy','true');
+ bubble(text,'user');$('message').value='';
+ try{
+  const r=await api('chat',{mensaje:text});bubble(r.respuesta,'assistant');
+  await refresh();sincronizarFormulario();
+  if(state.propuesta){cerrarChat();mostrarReserva(state.propuesta.cancha);}
+ }catch(err){bubble(err.message,'assistant');}
+ finally{
+  chatEnCurso=false;enviar.disabled=false;$('chat').removeAttribute('aria-busy');
+  for(const boton of document.querySelectorAll('#messages .chat-options button'))boton.disabled=false;
+  if(!$('chat-popup').hidden)$('message').focus();
+ }
+}
 function avisoCorreo(n){
  const mensajes={aceptado:' El aviso fue enviado al servicio de correo.',fallido:' No se pudo enviar el correo; tu reserva está guardada.',verificar_correo:' El aviso por correo no está disponible para esta cuenta.',solo_prueba:' El envío está en prueba: solo admite el correo del administrador.',sin_configurar:' Los avisos por correo aún no están habilitados.',desactivado:''};
  return mensajes[n?.estado]||'';
+}
+async function pagarReserva(codigo){
+ try{
+  const pago=await api('webpay-crear',{codigo});
+  const destino=new URL(pago.url);
+  if(pago.ambiente!=='integracion'||destino.origin!=='https://webpay3gint.transbank.cl')throw Error('Dirección de pago de prueba inválida.');
+  const formulario=el('form');formulario.method='POST';formulario.action=destino.href;
+  const token=el('input');token.type='hidden';token.name='token_ws';token.value=pago.token;
+  formulario.append(token);document.body.append(formulario);formulario.submit();
+ }catch(error){
+  $('webpay-result').hidden=false;
+  $('webpay-result').textContent='Tu reserva sigue guardada. '+error.message;
+  navegar('reservas');
+ }
+}
+async function revisarPago(codigo){
+ try{await api('webpay-estado',{codigo});await refresh();$('webpay-result').textContent='Estado del pago de prueba actualizado.';}
+ catch(error){$('webpay-result').textContent=error.message;}
+ $('webpay-result').hidden=false;
 }
 function render(){
  $('reservation-count').textContent=state.reservas.filter(r=>r.estado==='activa').length+' activas';
  $('mode').textContent='Reservas en línea';
  $('chat-mode').textContent=state.modo.startsWith('Demo')?'Chat de demostración. La conexión con el LLM está pendiente.':'Solo canchas y reservas: precios, horarios, disponibilidad y cancelaciones.';
  $('proposal').replaceChildren();let p=state.propuesta;
- if(p){mostrarReserva(p.cancha,false);let card=el('div',undefined,'proposal');card.append(el('strong','Tu cancha está disponible'),el('p',courtDetails[p.cancha].nombre+' · '+p.inicio+' · '+p.duracion+' min'),el('strong',money(p.precio_clp)));let b=el('button','Confirmar reserva','primary');b.onclick=()=>run(b,async()=>{let r=await api('confirmar',{token:p.token});$('notice').textContent=r.error||'¡Reserva confirmada! Código: '+r.codigo+avisoCorreo(r.notificacion);await refresh();});card.append(b);$('proposal').append(card);}
+ if(p){
+  mostrarReserva(p.cancha,false);const card=el('div',undefined,'proposal');
+  const heading=el('div',undefined,'checkout-heading');
+  heading.append(el('span','Horario disponible','availability-label'),el('h3','Revisa tu reserva'));
+  const summary=el('dl',undefined,'checkout-summary');
+  for(const [label,value] of [['Cancha',courtDetails[p.cancha].nombre],['Fecha y hora',p.inicio],['Duración',p.duracion+' minutos']]){
+   const item=el('div');item.append(el('dt',label),el('dd',value));summary.append(item);
+  }
+  const total=el('div',undefined,'checkout-total');total.append(el('span','Total a pagar'),el('strong',money(p.precio_clp)),el('small','CLP'));
+  card.append(heading,summary,total);
+  const b=el('button','Confirmar reserva','primary');
+  b.onclick=()=>run(b,async()=>{const r=await api('confirmar',{token:p.token});$('notice').textContent=r.error||'¡Reserva confirmada! Código: '+r.codigo+avisoCorreo(r.notificacion);await refresh();});
+  card.append(b);
+  if(state.webpay?.habilitado){
+   const pagar=el('button','Confirmar y pagar con Webpay (prueba)','webpay-button');
+   pagar.onclick=()=>run(pagar,async()=>{
+    const r=await api('confirmar',{token:p.token});
+    if(r.error){$('notice').textContent=r.error;await refresh();return;}
+    await refresh();await pagarReserva(r.codigo);
+   });
+   const payment=el('div',undefined,'checkout-payment');
+   const paymentHeading=el('div',undefined,'payment-heading');paymentHeading.append(el('strong','Webpay'),el('span','MODO PRUEBA','test-label'));
+   payment.append(paymentHeading,el('p','Continúa a Webpay para realizar un pago de prueba.'),pagar,el('p','Sin cobros reales. Tu reserva se mantiene si no completas el pago.','payment-note'));
+   card.append(payment);
+  }
+  $('proposal').append(card);
+ }
  $('reservations').replaceChildren();
  const filas=state.reservas.filter(r=>reservationFilter==='todas'||r.estado==='activa');
  if(!filas.length)$('reservations').append(el('p',reservationFilter==='activa'?'No tienes próximos partidos. Elige una cancha para empezar.':'Tu historial de reservas aparecerá aquí.','empty-state'));
- for(let r of filas){let row=el('div',undefined,'reservation'),info=el('div');info.append(el('strong',courtDetails[r.cancha].nombre+' · '+r.inicio),el('small',r.inicio.slice(11)+' – '+r.fin.slice(11)+' · '+money(r.precio)+' · Código '+r.id),el('span',r.estado==='activa'?'Confirmada':'Cancelada','status'));row.append(info);if(r.estado==='activa'){let b=el('button','Cancelar','cancel');b.onclick=()=>{pendingCancel=r.id;$('cancel-dialog').showModal();};row.append(b);}$('reservations').append(row);}
+ const estadosPago={pagado_prueba:'Pago aprobado en pruebas',pendiente:'Pago de prueba pendiente',verificando:'Pago de prueba en verificación',creando:'Preparando pago de prueba',rechazado:'Pago de prueba rechazado',error_creacion:'No se inició el pago de prueba'};
+ for(const r of filas){
+  const row=el('div',undefined,'reservation'),info=el('div'),pago=state.pagos?.[r.id];
+  info.append(el('strong',courtDetails[r.cancha].nombre+' · '+r.inicio),el('small',r.inicio.slice(11)+' – '+r.fin.slice(11)+' · '+money(r.precio)+' · Código '+r.id),el('span',r.estado==='activa'?'Confirmada':'Cancelada','status'));
+  if(pago)info.append(el('small',estadosPago[pago.estado]||'Pago de prueba pendiente','payment-status'));
+  row.append(info);
+  if(r.estado==='activa'){
+   const acciones=el('div',undefined,'reservation-actions');
+   if(state.webpay?.habilitado && pago?.estado!=='pagado_prueba' && r.inicio>state.fecha+' 00:00'){
+    const pagar=el('button',pago?.estado==='verificando'?'Revisar pago de prueba':'Pagar con Webpay (prueba)','webpay-button');
+    pagar.onclick=()=>run(pagar,()=>pago?.estado==='verificando'?revisarPago(r.id):pagarReserva(r.id));acciones.append(pagar);
+   }
+   const b=el('button','Cancelar','cancel');b.onclick=()=>{pendingCancel=r.id;$('cancel-dialog').showModal();};acciones.append(b);row.append(acciones);
+  }
+  $('reservations').append(row);
+ }
+ if(new URLSearchParams(location.search).has('webpay') && !$('webpay-result').textContent){
+  $('webpay-result').hidden=false;
+  $('webpay-result').textContent='Volviste de Webpay de prueba. El estado verificado aparece en cada reserva; si está pendiente, puedes revisarlo antes de continuar.';
+ }
 }
 async function refresh(){state=await api('estado');render();}
 async function run(button,fn){button.disabled=true;try{await fn();}catch(e){$('notice').textContent=e.message;}finally{button.disabled=false;}}
@@ -78,9 +179,8 @@ $('chat-launcher').onclick=()=>{const abrir=$('chat-popup').hidden;$('chat-popup
 $('close-chat').onclick=()=>{cerrarChat();$('chat-launcher').focus();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('chat-popup').hidden){cerrarChat();$('chat-launcher').focus();}});
 
-for(const b of document.querySelectorAll('[data-message]'))b.onclick=()=>{$('message').value=b.dataset.message;$('message').focus();};
 $('booking').onsubmit=e=>{e.preventDefault();run(e.submitter,()=>propose(Number($('court').value),$('date').value+' '+$('time').value,Number($('duration').value)));};
-$('chat').onsubmit=e=>{e.preventDefault();let text=$('message').value.trim();if(!text)return;run(e.submitter,async()=>{bubble(text,'user');$('message').value='';try{let r=await api('chat',{mensaje:text});bubble(r.respuesta,'assistant');await refresh();sincronizarFormulario();if(state.propuesta){cerrarChat();mostrarReserva(state.propuesta.cancha);}}catch(err){bubble(err.message,'assistant');}});};
+$('chat').onsubmit=e=>{e.preventDefault();enviarMensajeChat($('message').value);};
 $('keep').onclick=()=>$('cancel-dialog').close();
 $('cancel-yes').onclick=()=>run($('cancel-yes'),async()=>{let r=await api('cancelar',{codigo:pendingCancel});$('cancel-dialog').close();$('notice').textContent=r.cancelada?'Reserva cancelada.'+avisoCorreo(r.notificacion):'No se pudo cancelar esta reserva.';$('alternatives').replaceChildren();await refresh();});
 
@@ -92,6 +192,7 @@ function pantallaSesion(user){
  $('account').textContent=user?.email||'';
  state={};pendingCancel=null;bookingOpen=false;
  $('support-message').value='';$('support-status').textContent='';
+ $('webpay-result').textContent='';$('webpay-result').hidden=true;
  $('messages').replaceChildren();$('reservations').replaceChildren();$('proposal').replaceChildren();$('alternatives').replaceChildren();$('notice').textContent='';
  $('message').value='';$('password').value='';
  if($('cancel-dialog').open)$('cancel-dialog').close();

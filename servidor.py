@@ -8,11 +8,12 @@ import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from pathlib import Path
-from flask import Flask, request, jsonify, send_from_directory, g
+from flask import Flask, request, jsonify, send_from_directory, g, redirect
 from autenticacion import verificar, SesionInvalida
 from reservas import Reservas, CAMPOS, ZONA
 from configuracion import cargar, crear_servicio, llm_configurado, proveedor_llm
 from notificaciones import configurado as correo_configurado, enviar as enviar_correo
+from webpay import PagosWebpay, RepositorioPagos, WebpayNoDisponible, habilitado as webpay_habilitado
 
 BASE = Path(__file__).parent
 cargar()
@@ -70,6 +71,19 @@ def conversar(cliente, mensaje):
         if valor is not None:
             contexto[clave] = valor
     servicio.guardar(cliente, contexto)
+    if re.search(r'\b(pagar|pago|pagos|webpay)\b', mensaje.lower()):
+        return ('Puedes usar «Confirmar y pagar con Webpay (prueba)» en la propuesta o '
+                '«Pagar con Webpay (prueba)» en Mis reservas. Se abre el formulario de Transbank '
+                'en ambiente de prueba, sin dinero real. Tu reserva sigue guardada si no completas el pago. '
+                'No ingreses datos de tarjetas en este chat.')
+    if re.search(r'\b(precio|precios|cuesta|tarifa|tarifas)\b', mensaje.lower()):
+        return 'Tarifas por hora: ' + '; '.join(
+            f'{c["nombre"]}: ${c["precio"]:,} CLP ({c["jugadores"]} jugadores)'.replace(',', '.')
+            for c in CAMPOS.values()) + '. El total depende de la duración elegida.'
+    if 'horarios' in mensaje.lower() and not fecha and not hora:
+        return 'Abrimos de 08:00 a 23:00. Las reservas comienzan cada 30 minutos y duran 60, 90 o 120 minutos. Para consultar disponibilidad necesito cancha, fecha y hora.'
+    if re.search(r'\b(cancelar|cancelación)\b', mensaje.lower()):
+        return 'Abre Mis reservas, elige tu partido y pulsa Cancelar. Revisa el diálogo y confirma para liberar el horario.'
     if 'reservas' in mensaje.lower():
         filas = servicio.listar(cliente)
         return f'Tienes {sum(r["estado"] == "activa" for r in filas)} reservas activas. Puedes verlas y cancelarlas en «Mis reservas».'
@@ -89,6 +103,10 @@ def conversar(cliente, mensaje):
 @app.before_request
 def autenticar():
     cargar()
+    # El navegador de Transbank retorna sin el encabezado de Firebase.
+    # Esta ruta solo procesa un token conocido y verifica el resultado con Webpay.
+    if request.path == '/api/webpay/retorno':
+        return
     if not request.path.startswith('/api/') or request.path == '/api/config':
         return
     if os.environ.get('AUTH_MODE', 'firebase') == 'demo' and not EN_NUBE:
@@ -168,7 +186,27 @@ def estado():
                                    'solo_prueba': os.environ.get('EMAIL_PROVIDER') != 'gmail' and bool(os.environ.get('EMAIL_TEST_RECIPIENT')),
                                    'activas': contexto.get('avisos_correo', True),
                                    'verificado': g.usuario.get('email_verified', False)},
+                   webpay={'habilitado': webpay_habilitado(), 'ambiente': 'integracion'},
+                   pagos=RepositorioPagos(servicio).listar_publicos(cliente),
                    fecha=datetime.now(ZONA).strftime('%Y-%m-%d'))
+
+
+@app.route('/api/webpay/retorno', methods=['GET', 'POST'])
+def retorno_webpay():
+    datos = request.args if request.method == 'GET' else request.form
+    token = datos.get('token_ws') or datos.get('TBK_TOKEN')
+    try:
+        if not token:
+            raise ValueError('Retorno sin token')
+        # Un retorno de abandono o timeout nunca solicita confirmar la transacción.
+        confirmar = bool(datos.get('token_ws')) and not any(
+            datos.get(k) for k in ('TBK_TOKEN', 'TBK_ORDEN_COMPRA', 'TBK_ID_SESION'))
+        PagosWebpay(servicio).resolver(token, confirmar=confirmar)
+        return redirect('/?webpay=retorno#reservas', code=303)
+    except (ValueError, WebpayNoDisponible):
+        return redirect('/?webpay=revisar#reservas', code=303)
+    except Exception:
+        return redirect('/?webpay=revisar#reservas', code=303)
 
 
 @app.get('/api/verificacion')
@@ -186,7 +224,19 @@ def operar(accion):
         return jsonify(error='Se requiere un objeto JSON'), 400
     try:
         with lock:
-            if accion in ('verificacion-enviar', 'verificacion-confirmar'):
+            if accion == 'webpay-crear':
+                resultado = PagosWebpay(servicio).crear(cliente, datos.get('codigo'))
+            elif accion == 'webpay-estado':
+                pagos = PagosWebpay(servicio)
+                codigo = datos.get('codigo', '')
+                if not isinstance(codigo, str) or not re.fullmatch(r'[a-f0-9]{12}', codigo):
+                    raise ValueError('Código de reserva inválido.')
+                registro = pagos.repo.obtener(codigo)
+                if not registro or registro['cliente'] != cliente or not registro.get('token'):
+                    raise ValueError('Pago no encontrado para tu cuenta.')
+                pagos.resolver(registro['token'], confirmar=False)
+                resultado = {'pagos': pagos.repo.listar_publicos(cliente)}
+            elif accion in ('verificacion-enviar', 'verificacion-confirmar'):
                 return jsonify(error='La verificación ahora se realiza mediante el enlace de Firebase.'), 410
             elif accion == 'consulta':
                 from consultas import registrar
@@ -236,7 +286,11 @@ def operar(accion):
             else:
                 return jsonify(error='Ruta desconocida'), 404
         return jsonify(resultado)
-    except (ValueError, KeyError, TypeError):
+    except WebpayNoDisponible as error:
+        return jsonify(error=str(error)), 503
+    except (ValueError, KeyError, TypeError) as error:
+        if accion in ('webpay-crear', 'webpay-estado'):
+            return jsonify(error=str(error) if isinstance(error, ValueError) else 'Revisa el código de reserva.'), 400
         if accion == 'chat':
             return jsonify(error='No pude procesar tu mensaje en este momento. ¿Puedes intentarlo de nuevo?'), 503
         return jsonify(error='Revisa cancha, fecha, hora, duración y los datos de la solicitud.'), 400

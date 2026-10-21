@@ -2,7 +2,7 @@
 
 Agente para un complejo deportivo ficticio: recupera preferencias, completa datos,
 consulta disponibilidad, ofrece alternativas, cotiza y registra reservas tras la
-confirmación explícita del cliente. Incluye cancelación y correo opcional.
+confirmación explícita del cliente. Incluye cancelación, correo opcional y Webpay Plus de prueba.
 El estudiante indicó que el cambio de proyecto respecto de la EP1 fue conversado
 con el profesor. Esta entrega desarrolla el caso CanchaBot.
 
@@ -63,6 +63,21 @@ demo. El formulario permite consultar, proponer y confirmar sin LLM.
 Ver [CONFIGURACION.md](CONFIGURACION.md) y [VERCEL.md](VERCEL.md) para Firebase,
 correo y alojamiento. Esta revisión local no acredita el estado actual de Vercel.
 Los scripts `configurar-groq.ps1` y `configurar-openai.ps1` ayudan a configurar claves.
+
+## Webpay Plus de prueba
+
+La propuesta ofrece **Confirmar y pagar con Webpay (prueba)**. Primero se guarda
+la reserva y luego se abre el formulario del sandbox oficial de Transbank.
+También se puede pagar desde **Mis reservas**. El backend obtiene el importe de
+la base y verifica el resultado al retornar. Solo entonces la interfaz muestra
+**Pago aprobado en pruebas**. La reserva permanece guardada si el pago se rechaza
+o abandona. Cancelar no ejecuta una devolución.
+
+Este módulo solo admite integración y no cobra dinero real. Configurar
+`PUBLIC_BASE_URL` con el origen HTTPS desplegado, o dejarlo sin definir para que
+Vercel detecte el dominio. Localmente usa `http://127.0.0.1:8000`.
+`WEBPAY_TEST_ENABLED=false` desactiva pagos nuevos.
+Ver [configuración y tarjetas de prueba](docs/WEBPAY_PRUEBAS.md).
 
 ## Ejemplo de uso
 
@@ -187,7 +202,7 @@ vocabulario pequeño. No hay resúmenes automáticos ni borrado individual de
 recuerdos. El modelo puede omitir pasos recomendados: identidad, reglas y
 confirmación final se validan en código. El límite web de mensajes es por
 instancia. Esta revisión no valida Firestore remoto, entrega de correo ni estado
-de Vercel. No hay pagos, WhatsApp ni datos de una organización real.
+de Vercel. No hay cobros reales, devoluciones automáticas, WhatsApp ni datos de una organización real.
 
 ## Referencias y versiones
 

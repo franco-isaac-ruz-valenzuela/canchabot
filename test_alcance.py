@@ -13,7 +13,7 @@ class PruebasAlcance(unittest.TestCase):
         modelo.with_structured_output.assert_not_called()
 
     def test_demo_saludo_y_datos_de_reserva(self):
-        for mensaje in ('hola', 'Cancha Norte mañana a las 19:00', '60', 'cancelar mi reserva'):
+        for mensaje in ('hola', 'Cancha Norte mañana a las 19:00', '60', 'cancelar mi reserva', '¿Cómo pago con Webpay?', '¿Cuánto cuesta cada cancha?'):
             self.assertTrue(permitido(mensaje))
         self.assertFalse(permitido('Resuelve mi tarea de matemáticas'))
 

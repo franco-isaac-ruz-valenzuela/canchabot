@@ -16,6 +16,7 @@
 | Interfaz | Flask y frontend estático comparten servicio con consola | Dos backends duplicarían reglas |
 | Proveedor | Groq u OpenAI mediante adaptadores | Un único proveedor dificulta continuar cuando falla o agota cuota |
 | Correo | Envío posterior a la transacción, opcional | Acoplarlo haría depender la reserva del correo |
+| Pago de prueba | Webpay Plus REST en integración, validado desde backend y persistido por reserva | Un resultado simulado solo en frontend no comprueba el retorno del proveedor |
 
 El buscador local se prueba con sinónimos conocidos. Para ampliar el lenguaje se
 debe evaluar un modelo multilingüe con consultas reales y medir precisión de recuperación.

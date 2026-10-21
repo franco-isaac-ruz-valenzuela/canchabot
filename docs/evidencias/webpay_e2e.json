@@ -1,0 +1,8 @@
+{
+  "fecha_utc": "2026-10-21T03:24:51.676Z",
+  "correcto": true,
+  "ambiente": "integracion",
+  "monto": 25000,
+  "estado": "pagado_prueba",
+  "alcance": "Navegador real, Flask local, SQLite temporal y sandbox oficial de Transbank. Reserva, formulario, tarjeta ficticia, simulador bancario, retorno y estado persistido. Sin dinero real ni Firestore."
+}

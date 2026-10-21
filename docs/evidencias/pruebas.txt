@@ -1,4 +1,4 @@
-Fecha Chile: 2026-10-20T23:28:17.291923-03:00
+Fecha Chile: 2026-10-21T00:21:34.892933-03:00
 test_backend_no_invoca_agente_fuera_de_alcance (test_alcance.PruebasAlcance.test_backend_no_invoca_agente_fuera_de_alcance) ... ok
 test_clasificacion_semantica_controla_alcance (test_alcance.PruebasAlcance.test_clasificacion_semantica_controla_alcance) ... ok
 test_demo_saludo_y_datos_de_reserva (test_alcance.PruebasAlcance.test_demo_saludo_y_datos_de_reserva) ... ok
@@ -54,8 +54,23 @@ test_codigo_valido_con_cero_inicial_y_un_solo_uso (test_verificacion_correo.Prue
 test_otro_correo_no_puede_usarlo (test_verificacion_correo.PruebasVerificacion.test_otro_correo_no_puede_usarlo) ... ok
 test_otro_usuario_no_puede_usarlo (test_verificacion_correo.PruebasVerificacion.test_otro_usuario_no_puede_usarlo) ... ok
 test_vencido (test_verificacion_correo.PruebasVerificacion.test_vencido) ... ok
+test_abandono_y_token_inventado_no_confirman (test_webpay.PruebasAPIWebpay.test_abandono_y_token_inventado_no_confirman) ... ok
+test_creacion_requiere_login_y_no_confia_en_monto_cliente (test_webpay.PruebasAPIWebpay.test_creacion_requiere_login_y_no_confia_en_monto_cliente) ... ok
+test_otro_usuario_no_puede_revisar_pago_y_origen_ajeno_rechazado (test_webpay.PruebasAPIWebpay.test_otro_usuario_no_puede_revisar_pago_y_origen_ajeno_rechazado) ... ok
+test_retorno_get_y_post_sin_firebase_y_sin_doble_confirmacion (test_webpay.PruebasAPIWebpay.test_retorno_get_y_post_sin_firebase_y_sin_doble_confirmacion) ... ok
+test_abandono_consulta_sin_confirmar_y_reutiliza_intento (test_webpay.PruebasWebpay.test_abandono_consulta_sin_confirmar_y_reutiliza_intento) ... ok
+test_aprobacion_y_retorno_repetido_tras_reinicio (test_webpay.PruebasWebpay.test_aprobacion_y_retorno_repetido_tras_reinicio) ... ok
+test_cliente_rest_solo_envia_al_sandbox (test_webpay.PruebasWebpay.test_cliente_rest_solo_envia_al_sandbox) ... ok
+test_dos_solicitudes_concurrentes_no_crean_dos_transacciones (test_webpay.PruebasWebpay.test_dos_solicitudes_concurrentes_no_crean_dos_transacciones) ... ok
+test_error_red_conserva_verificacion_y_bloquea_otro_pago (test_webpay.PruebasWebpay.test_error_red_conserva_verificacion_y_bloquea_otro_pago) ... ok
+test_importe_orden_y_sesion_alterados_no_acreditan (test_webpay.PruebasWebpay.test_importe_orden_y_sesion_alterados_no_acreditan) ... ok
+test_monto_de_base_y_aislamiento (test_webpay.PruebasWebpay.test_monto_de_base_y_aislamiento) ... ok
+test_pagos_desactivados_y_reserva_cancelada (test_webpay.PruebasWebpay.test_pagos_desactivados_y_reserva_cancelada) ... ok
+test_rechazo_permite_otro_intento (test_webpay.PruebasWebpay.test_rechazo_permite_otro_intento) ... ok
+test_timeout_tras_aprobacion_reconcilia_sin_repetir_pago (test_webpay.PruebasWebpay.test_timeout_tras_aprobacion_reconcilia_sin_repetir_pago) ... ok
+test_token_ajeno_y_url_de_produccion_rechazados (test_webpay.PruebasWebpay.test_token_ajeno_y_url_de_produccion_rechazados) ... ok
 
 ----------------------------------------------------------------------
-Ran 55 tests in 8.241s
+Ran 70 tests in 10.888s
 
 OK

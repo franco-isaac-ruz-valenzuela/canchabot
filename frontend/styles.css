@@ -75,3 +75,55 @@ button:focus-visible,summary:focus-visible{outline:3px solid #509e78;outline-off
 .home-steps h3{font-size:18px;margin:22px 0 12px;color:#173d31}.home-steps p{font-size:13px;color:#596e62;margin:0;line-height:1.8}
 @media(max-width:850px){.home-steps{gap:14px}.home-steps article{padding:22px}.home-steps h3{font-size:16px}}
 @media(max-width:600px){.home-steps{grid-template-columns:1fr}.home-steps h2{font-size:27px}.home-steps article{padding:25px}.home-steps h3{margin-top:18px}}
+
+/* Opciones dentro de la respuesta del asistente. */
+.chat-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chat-options button{border:1px solid #b9d4c2;border-radius:18px;padding:9px 12px;min-height:36px;background:#fff;color:var(--green);font:inherit;font-weight:600;cursor:pointer}.chat-options button:hover{background:#e2f2df}.chat-options button:focus-visible{outline:2px solid var(--green);outline-offset:3px}.chat-options button:disabled{opacity:.55;cursor:wait}
+
+.webpay-button{border:1px solid var(--green);border-radius:10px;background:#eef5ee;color:var(--green);padding:12px 16px;font-weight:700;cursor:pointer}.webpay-button:hover{background:#dcebdc}.webpay-button:focus-visible{outline:2px solid var(--green);outline-offset:3px}.webpay-button:disabled{opacity:.55;cursor:wait}.proposal .webpay-button{display:block;width:100%;margin-top:10px}.reservation-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.reservation .payment-status{margin-top:8px;color:var(--green)}@media(max-width:600px){.reservation{flex-wrap:wrap}.reservation-actions{width:100%;justify-content:flex-end}.reservation-actions .webpay-button{font-size:12px}}
+
+/* Sistema visual: superficies neutras, verde profundo y jerarquía consistente. */
+:root{--bg:#f4f6f5;--ink:#182e29;--muted:#586d65;--green:#11664c;--line:#dfe7e2;--lime:#d7edbe}
+body{font-size:15px;-webkit-font-smoothing:antialiased}
+header{height:76px;background:#fffffff5;padding:0 max(24px,calc((100vw - 1216px)/2));backdrop-filter:blur(16px)}
+.brand{font-size:24px;letter-spacing:-.8px}.brand-icon{border-radius:10px;background:#edf3ee;animation:none}
+.main-nav button{font-size:13px;border-radius:7px;padding:11px 17px}.main-nav button.active{background:#e8f1ec;color:#10583f}
+.badge{border:1px solid #dce7df;background:#f2f6f3;color:#426253;font-size:11px;font-weight:600}
+main{padding-top:32px}.panel{border-radius:14px;box-shadow:0 3px 14px #183b2905}
+.primary{background:#11664c;border-radius:8px;font-weight:650}.primary:hover{background:#0b503b}
+input,select,textarea{border-radius:8px;background:#fff;border-color:#cedbd3}input:hover,select:hover,textarea:hover{border-color:#9cb5a7}
+.subtle{color:#60736a}.eyebrow{font-size:10px;letter-spacing:1.5px}
+.hero{min-height:350px;padding:48px;border-radius:16px;background:#143e32;gap:36px}
+.hero h1{font-size:clamp(32px,3.5vw,48px);font-weight:650;letter-spacing:-1.7px;max-width:610px}
+.hero p{font-size:14px;line-height:1.8;color:#d0dfd5;max-width:530px}.hero .eyebrow{color:#cae2b5}
+.hero-art{transform:none;width:265px;height:200px;opacity:.75}.hero-label{left:28px;bottom:-16px;color:#d7e9c7}
+.hero-actions .primary{background:#d7edbe;font-size:13px;border-radius:8px;padding:14px 20px}.hero-actions .primary:hover{background:#e4f4d3}.hero-secondary{font-size:13px;border-color:#a3c1ae66}
+.home-about{gap:32px 64px;padding:32px 0}.about-heading h2{font-size:32px;font-weight:600}.about-heading h2 span{color:#64806e}
+.about-values{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:none}
+.about-values article+article{border-color:var(--line)}.about-values article>span{background:#edf3ee;border-radius:8px;color:#406452}
+.about-values h3{color:var(--ink);font-size:17px}.about-values p{color:var(--muted)}
+.court-catalog h2{font-size:30px;font-weight:650}.court-card{border-radius:13px;box-shadow:0 3px 10px #173c2805}.court-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #173c2812}
+.court-content h3{font-size:23px;font-weight:650;letter-spacing:-.6px}.court-content{padding:24px}.court-content p{color:#61756a}
+.photo-badge{top:16px;left:16px;border-radius:5px;font-size:9px;padding:8px 10px}.card-arrow{background:#fff;color:#164c36;width:34px;height:34px;font-size:20px}
+.court-bottom b{font-size:23px}.court-type{font-size:10px}.court-filters button,.reservation-filters button{border-radius:7px;font-size:12px;min-height:40px}
+.home-steps article{border-color:var(--line);border-radius:12px;box-shadow:none}.home-steps article>span{border:0;background:#edf3ee;border-radius:8px}.home-steps h3{font-size:17px}
+.auth-screen{border-radius:16px;box-shadow:0 18px 55px #163c2b08}.auth-card{background:#fff}.auth-emblem{transform:none;background:#e9f2e8;border-radius:12px}.auth-card h1{font-weight:650}.auth-privacy{color:#62756b}
+.reservations{padding:32px}.reservation{padding:22px 0;gap:24px}.reservation strong{font-size:15px}.reservation small{line-height:1.7}.reservation-actions{gap:12px}.reservation .payment-status{font-weight:600;font-size:12px}.status{border-radius:5px}
+.webpay-button{background:#143e32;color:white;border:1px solid #143e32;border-radius:8px;font-size:13px;padding:13px 18px;min-height:44px}.webpay-button:hover{background:#205542}.cancel{border-radius:7px}
+.proposal{margin-top:24px;padding:0!important;background:#fff!important;border:1px solid #cbdcd0!important;border-radius:12px;overflow:hidden}
+.checkout-heading{padding:24px 26px 0}.availability-label{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#216345}.availability-label:before{content:'';height:7px;width:7px;border-radius:50%;background:#28815a}
+.checkout-heading h3{font-size:23px;letter-spacing:-.5px;margin:12px 0 0;font-weight:650}
+.checkout-summary{padding:0 26px;margin:20px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.checkout-summary dt{font-size:12px;color:var(--muted);margin-bottom:6px}.checkout-summary dd{margin:0;font-size:14px;font-weight:600;line-height:1.6}
+.checkout-total{display:flex;align-items:baseline;gap:8px;margin:0 26px;padding:22px 0;border-top:1px solid var(--line)}.checkout-total>span{margin-right:auto;font-size:14px;font-weight:600}.checkout-total strong{font-size:29px;letter-spacing:-1px}.checkout-total small{font-size:11px;color:var(--muted)}
+.proposal>.primary{width:calc(100% - 52px);margin:0 26px 24px;background:#fff;color:#195d43;border:1px solid #b7cebf}.proposal>.primary:hover{background:#f0f6f1}
+.checkout-payment{padding:24px 26px;background:#f4f7f4;border-top:1px solid var(--line)}.payment-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.payment-heading strong{font-size:20px;letter-spacing:-.5px}.test-label{font-size:9px;letter-spacing:1px;font-weight:700;border:1px solid #d9d9c3;background:#f6f5e8;color:#686126;border-radius:5px;padding:6px 8px}.checkout-payment p{font-size:13px;margin:9px 0 16px}.checkout-payment .payment-note{font-size:12px;line-height:1.6;margin:12px 0 0;color:#5c7065}
+.chat-launcher{border-radius:12px;background:#143e32;padding:13px 18px;box-shadow:0 6px 24px #173b3026}.launcher-symbol{background:#d7edbe;border-radius:8px}.chat-launcher small{font-size:11px}.chat-launcher strong{font-size:14px}
+.chat-popup{width:420px;padding:0;border-radius:16px;border-color:#d4e0d7;background:#fff;box-shadow:0 18px 60px #173a302b;bottom:104px}
+.chat-popup .chat-head{padding:22px 24px 18px;background:#143e32;color:white;border:0;align-items:center}.chat-popup h2{font-size:22px;margin:0;font-weight:650}.chat-popup .eyebrow{color:#c5ddbd;font-size:9px;margin-bottom:7px}.chat-popup .icon-button{color:#fff;background:#ffffff14;height:34px;width:34px}.chat-popup>p{padding:0 24px;font-size:11px;line-height:1.6;margin:12px 0}
+.chat-popup .messages{padding:16px 20px;background:#f4f7f4;height:320px;min-height:100px;border:0;border-top:1px solid #e5ece7;border-bottom:1px solid #e5ece7;scrollbar-width:thin}
+.chat-popup .bubble{padding:14px 16px;font-size:13px;line-height:1.7;background:#fff;border:1px solid #e0e9e2;border-radius:3px 13px 13px 13px;max-width:96%;color:#2b4237;overflow-wrap:anywhere}
+.chat-popup .bubble.user{background:#e1eee3;border-color:#cedfcf;border-radius:13px 3px 13px 13px;color:#204831}
+.chat-options{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:16px}.chat-options button{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;border-radius:7px;padding:10px 11px;border-color:#d7e3da;background:#fafcf9;font-size:12px;min-height:43px;font-weight:600}.chat-options button:after{content:'→';color:#5e8169;font-size:15px}.chat-options button:last-child{grid-column:1/-1}.chat-options button:hover{background:#eaf3e8;border-color:#acc5b4}
+.chat-popup .chat-form{margin:0;padding:16px 20px 0;gap:9px}.chat-popup .chat-form input{height:44px;font-size:13px;background:#fff}.chat-popup .chat-form button{border-radius:8px;padding:10px 14px;min-height:44px;margin:0}.chat-popup>.subtle:last-child{font-size:10px;margin:10px 0 16px}
+footer{color:#61756a;border-top:1px solid var(--line);background:#fff}.empty-state{padding:32px 18px;background:#f6f8f6;border:1px dashed #cbdacf;border-radius:10px;text-align:center}
+@media(max-width:850px){header{height:auto;padding:16px 24px}.hero{padding:32px}.hero-art{width:190px;height:160px}.checkout-summary{grid-template-columns:1fr}.reservations{padding:24px}.about-values article+article{border-color:var(--line)}}
+@media(max-width:600px){header{padding:14px 18px}.main-nav button{padding:10px 7px;font-size:12px}main{padding:24px 16px}.hero{padding:30px 24px}.hero h1{font-size:34px}.hero-art{display:none}.about-heading h2{font-size:28px}.court-catalog h2{font-size:26px}.court-content{padding:22px}.chat-popup{width:calc(100% - 24px);right:12px;bottom:94px;max-height:calc(100dvh - 110px)}.chat-popup .messages{height:290px}.chat-popup .chat-head{padding:18px 20px}.chat-popup .messages{padding:14px}.chat-popup .chat-form{padding:14px 14px 0}.chat-popup>p{padding:0 18px}.chat-popup .bubble{font-size:13px}.chat-launcher{right:16px;bottom:16px}.checkout-summary{gap:14px}.checkout-heading,.checkout-payment{padding:22px}.checkout-summary{padding:0 22px}.checkout-total{margin:0 22px}.proposal>.primary{margin:0 22px 22px;width:calc(100% - 44px)}.reservation-actions{justify-content:flex-start}.reservation-actions .webpay-button{flex:1}.about-values article+article{border-color:var(--line)}}

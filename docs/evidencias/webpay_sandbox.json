@@ -1,0 +1,9 @@
+{
+  "fecha_chile": "2026-10-21T00:15:48.245522-03:00",
+  "ambiente": "integracion",
+  "alcance": "Crear transacción real de prueba. No se ingresa tarjeta ni se autoriza un pago.",
+  "correcto": true,
+  "monto": 25000,
+  "url": "https://webpay3gint.transbank.cl/webpayserver/initTransaction",
+  "token_recibido": true
+}
