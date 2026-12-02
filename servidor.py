@@ -18,6 +18,7 @@ from navegacion import orientar, opciones_reserva
 from observabilidad import trazar, fijar_modo
 from seguridad_chat import contiene_sensible, mensajes_sin_sensibles, AVISO_PRIVACIDAD
 from monitoreo import monitoreo
+from fechas_chat import es_respuesta_fecha, interpretar_fecha
 
 BASE = Path(__file__).parent
 cargar()
@@ -46,6 +47,10 @@ def conversar(cliente, mensaje):
                 'Al registrar la consulta recibirás un código para identificarla. '
                 'Esto registra tu aviso; todavía no confirma que el objeto haya sido encontrado.')
     orientacion = orientar(mensaje)
+    if es_respuesta_fecha(mensaje):
+        _, aclaracion = interpretar_fecha(mensaje, datetime.now(ZONA).date())
+        if aclaracion:
+            return aclaracion
     inicio_reserva = re.fullmatch(r'\s*(?:ay[uú]dame\s+a|quiero|quisiera|necesito|me\s+ayudas\s+a)?\s*(?:hacer\s+una\s+reserva|reservar)(?:\s+(?:una\s+cancha|por\s+favor))?[.!?¿¡\s]*', mensaje.lower())
     if inicio_reserva:
         contexto = servicio.recordar(cliente)
@@ -100,6 +105,10 @@ def conversar_guiado(cliente, mensaje):
     duracion = re.search(r'\b(60|90|120)\s*(?:min|minutos)\b', mensaje.lower())
     duracion_valor = int(duracion[1]) if duracion else (60 if re.search(r'\b(1|una)\s*hora\b', mensaje.lower()) else None)
     fecha_texto = fecha.group() if fecha else None
+    if es_respuesta_fecha(mensaje):
+        fecha_texto, aclaracion = interpretar_fecha(mensaje, datetime.now(ZONA).date())
+        if aclaracion:
+            return aclaracion
     if not fecha_texto and re.search(r'\b(hoy|mañana)\b', mensaje.lower()):
         fecha_texto = (datetime.now(ZONA) + timedelta(days=1 if 'mañana' in mensaje.lower() else 0)).strftime('%Y-%m-%d')
     cancha_valor = int(cancha[1]) if cancha else next((i for i, c in CAMPOS.items() if c['nombre'].lower() in mensaje.lower()), None)
@@ -108,6 +117,8 @@ def conversar_guiado(cliente, mensaje):
                          ('cancha', cancha_valor),
                          ('duracion', duracion_valor)]:
         if valor is not None:
+            if contexto.get(clave) != valor:
+                contexto.pop('propuesta', None)
             contexto[clave] = valor
     if contexto.get('fecha'):
         try:

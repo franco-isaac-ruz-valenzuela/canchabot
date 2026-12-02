@@ -4,6 +4,7 @@ import re
 import unicodedata
 from pydantic import BaseModel, Field
 from navegacion import orientar
+from fechas_chat import es_respuesta_fecha
 
 RECHAZO = ('Soy CanchaBot y solo puedo ayudarte con las canchas del complejo: '
            'precios, horarios, disponibilidad, reservas, cancelaciones, contacto, ayuda y las secciones de esta página. '
@@ -28,6 +29,8 @@ def permitido(mensaje, contexto=None, modelo=None):
     texto = mensaje.strip().lower()
     if re.search(r'\b(hola\s+mundo|hello\s+world|python|javascript|typescript|java|programación|programacion|código\s+fuente|codigo\s+fuente)\b', texto):
         return False
+    if es_respuesta_fecha(mensaje):
+        return True
     if consulta_objeto_perdido(mensaje):
         return True
     if orientar(mensaje):
