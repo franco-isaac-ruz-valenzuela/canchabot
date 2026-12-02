@@ -16,8 +16,24 @@ def normalizar(texto):
     return ''.join(c for c in unicodedata.normalize('NFD', texto.strip().lower()) if not unicodedata.combining(c)).strip(' .!?¿¡')
 
 
-def es_respuesta_fecha(texto):
+def fragmento_fecha(texto):
+    """Acepta frases de reserva completas sin ignorar instrucciones adicionales.
+
+    Las variantes de «para» son errores de escritura acotados. El fragmento
+    restante siempre debe satisfacer el contrato estricto de fecha.
+    """
     t = normalizar(texto)
+    m = re.fullmatch(
+        r'(?:(?:por favor|porfa)[,\s]+)?'
+        r'(?:(?:dame|deme|quiero|quisiera|necesito|busco|reserva|reservame|reservar)\s+'
+        r'(?:(?:una|otra|la)(?:\s+(?:cancha|reserva))?\s+|(?:cancha|reserva)\s+|reservar\s+)?'
+        r'|(?:mejor|cambiala|cambialo)\s+)'
+        r'(?:para|oara|pra)\s+(?P<fecha>.+?)(?:,?\s+por favor)?', t)
+    return m['fecha'] if m else t
+
+
+def es_respuesta_fecha(texto):
+    t = fragmento_fecha(texto)
     if t in ('60', '90', '120'):
         return False  # Respuestas de duración, no días del mes.
     if t in ('hoy', 'manana', 'pasado manana', 'pasadomanana'):
@@ -30,7 +46,7 @@ def es_respuesta_fecha(texto):
 
 def interpretar_fecha(texto, hoy):
     """Retorna (ISO o None, aclaración o None). Nunca corrige en silencio un día."""
-    t = normalizar(texto)
+    t = fragmento_fecha(texto)
     relativos = {'hoy': 0, 'manana': 1, 'pasado manana': 2, 'pasadomanana': 2}
     if t in relativos:
         return (hoy+timedelta(days=relativos[t])).isoformat(), None
