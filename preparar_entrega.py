@@ -8,12 +8,12 @@ BASE = Path(__file__).parent
 def main():
     archivos = set(BASE.glob('*.py')) | set(BASE.glob('*.md')) | set(BASE.glob('requirements*.txt'))
     archivos.update(BASE / n for n in ('.env.example', '.gitignore', '.dockerignore',
-                    '.vercelignore', 'Dockerfile', 'vercel.json', 'firebase.json', 'firestore.rules', 'INICIAR.ps1'))
+                    '.vercelignore', 'Dockerfile', 'vercel.json', 'firebase.json', 'firestore.rules', 'INICIAR.ps1', 'INICIAR_EP3.ps1'))
     for carpeta in ('frontend', 'docs'):
         archivos.update(p for p in (BASE / carpeta).rglob('*') if p.is_file() and p.suffix in
-                        {'.html', '.js', '.css', '.jpg', '.md', '.pdf', '.pptx', '.json', '.txt', '.mjs'})
+                        {'.html', '.js', '.css', '.jpg', '.md', '.pdf', '.pptx', '.json', '.txt', '.mjs', '.jsonl', '.png'})
     archivos.update(BASE.glob('configurar-*.ps1'))
-    destino = BASE / 'output' / 'CanchaBot_EP2.zip'
+    destino = BASE / 'output' / 'CanchaBot_EP3.zip'
     destino.parent.mkdir(parents=True, exist_ok=True)
     archivos = sorted(p for p in archivos if p.is_file())
     with zipfile.ZipFile(destino, 'w', compression=zipfile.ZIP_DEFLATED) as paquete:

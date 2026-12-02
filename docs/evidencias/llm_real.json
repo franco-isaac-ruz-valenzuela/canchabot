@@ -1,5 +1,5 @@
 {
-  "fecha_chile": "2026-10-20T23:26:55.826819-03:00",
+  "fecha_chile": "2026-10-21T01:17:24.392519-03:00",
   "proveedor": "groq",
   "correcto": false,
   "tipo_error": "RateLimitError",

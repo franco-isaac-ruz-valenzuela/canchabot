@@ -1,0 +1,5 @@
+{
+  "correcto": true,
+  "casos": 8,
+  "alcance": "Paridad de cálculos JavaScript/Python para filtros, muestra vacía, muestra individual y ensayo remoto fallido. No prueba visual del navegador."
+}

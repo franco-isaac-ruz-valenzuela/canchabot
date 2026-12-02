@@ -14,6 +14,10 @@ from reservas import Reservas, CAMPOS, ZONA
 from configuracion import cargar, crear_servicio, llm_configurado, proveedor_llm
 from notificaciones import configurado as correo_configurado, enviar as enviar_correo
 from webpay import PagosWebpay, RepositorioPagos, WebpayNoDisponible, habilitado as webpay_habilitado
+from navegacion import orientar, opciones_reserva
+from observabilidad import trazar, fijar_modo
+from seguridad_chat import contiene_sensible, mensajes_sin_sensibles, AVISO_PRIVACIDAD
+from monitoreo import monitoreo
 
 BASE = Path(__file__).parent
 cargar()
@@ -24,22 +28,45 @@ servicio = crear_servicio()
 lock = threading.RLock()
 app = Flask(__name__, static_folder=None)
 app.config['MAX_CONTENT_LENGTH'] = 16000
+app.register_blueprint(monitoreo)
 _turnos = defaultdict(deque)
 if os.environ.get('K_SERVICE') and (os.environ.get('AUTH_MODE') != 'firebase' or os.environ.get('DB_BACKEND') != 'firestore'):
     raise RuntimeError('El despliegue requiere AUTH_MODE=firebase y DB_BACKEND=firestore')
 
 
 def conversar(cliente, mensaje):
+    if contiene_sensible(mensaje):
+        return AVISO_PRIVACIDAD
     cargar()
-    from alcance import permitido, RECHAZO
+    from alcance import permitido, RECHAZO, consulta_objeto_perdido
+    fijar_modo('guiado')
+    if consulta_objeto_perdido(mensaje):
+        return ('Para reportar un objeto perdido, abre Contacto y selecciona Objetos olvidados. '
+                'Indica qué perdiste, en qué cancha y la fecha y hora aproximadas. '
+                'Al registrar la consulta recibirás un código para identificarla. '
+                'Esto registra tu aviso; todavía no confirma que el objeto haya sido encontrado.')
+    orientacion = orientar(mensaje)
+    inicio_reserva = re.fullmatch(r'\s*(?:ay[uú]dame\s+a|quiero|quisiera|necesito|me\s+ayudas\s+a)?\s*(?:hacer\s+una\s+reserva|reservar)(?:\s+(?:una\s+cancha|por\s+favor))?[.!?¿¡\s]*', mensaje.lower())
+    if inicio_reserva:
+        contexto = servicio.recordar(cliente)
+        contexto['reserva_guiada'] = True
+        for campo in ('propuesta', 'cancha', 'fecha', 'hora', 'duracion'):
+            contexto.pop(campo, None)
+        servicio.guardar(cliente, contexto)
+        return 'Te ayudo a preparar tu reserva. Elige una cancha, la fecha y hora, y la duración con las opciones de abajo. Consultaré la disponibilidad antes de ofrecerte el pago.'
+    if orientacion:
+        return orientacion['respuesta']
+    if servicio.recordar(cliente).get('reserva_guiada'):
+        return conversar_guiado(cliente, mensaje)
     if llm_configurado():
+        fijar_modo('llm_real', os.environ.get('GROQ_MODEL', 'openai/gpt-oss-20b') if proveedor_llm() == 'groq' else os.environ.get('OPENAI_MODEL', 'gpt-4.1-mini'))
         from agente import construir, crear_modelo
         from langchain_core.messages import HumanMessage, messages_from_dict, messages_to_dict
         contexto = servicio.recordar(cliente)
         modelo = crear_modelo()
         if not permitido(mensaje, contexto, modelo):
             return RECHAZO
-        historial = messages_from_dict(json.loads(contexto.get('historial_llm_json', '[]')))
+        historial = mensajes_sin_sensibles(messages_from_dict(json.loads(contexto.get('historial_llm_json', '[]'))))
         agente = construir(cliente, servicio, None, modelo=modelo, interfaz='web')
         resultado = agente.invoke({'messages': historial + [HumanMessage(content=mensaje)]},
                                   {'recursion_limit': 24})
@@ -56,21 +83,46 @@ def conversar(cliente, mensaje):
         contexto['historial_llm_json'] = serializado
         servicio.guardar(cliente, contexto)
         return resultado['messages'][-1].content
+    return conversar_guiado(cliente, mensaje)
+
+
+def conversar_guiado(cliente, mensaje):
+    from alcance import permitido, RECHAZO
     if not permitido(mensaje):
         return RECHAZO
     # Guía determinista para probar el flujo; no se presenta como razonamiento de IA.
     contexto = servicio.recordar(cliente)
+    # Trabajar sobre un candidato: una entrada inválida no reemplaza datos válidos.
+    contexto = dict(contexto)
     fecha = re.search(r'\b(\d{4}-\d{2}-\d{2})\b', mensaje)
     hora = re.search(r'\b([01]?\d|2[0-3]):([0-5]\d)\b', mensaje)
     cancha = re.search(r'cancha\s*([1-5])\b', mensaje.lower())
     duracion = re.search(r'\b(60|90|120)\s*(?:min|minutos)\b', mensaje.lower())
-    for clave, valor in [('fecha', fecha.group() if fecha else None),
+    duracion_valor = int(duracion[1]) if duracion else (60 if re.search(r'\b(1|una)\s*hora\b', mensaje.lower()) else None)
+    fecha_texto = fecha.group() if fecha else None
+    if not fecha_texto and re.search(r'\b(hoy|mañana)\b', mensaje.lower()):
+        fecha_texto = (datetime.now(ZONA) + timedelta(days=1 if 'mañana' in mensaje.lower() else 0)).strftime('%Y-%m-%d')
+    cancha_valor = int(cancha[1]) if cancha else next((i for i, c in CAMPOS.items() if c['nombre'].lower() in mensaje.lower()), None)
+    for clave, valor in [('fecha', fecha_texto),
                          ('hora', f'{int(hora[1]):02}:{hora[2]}' if hora else None),
-                         ('cancha', int(cancha[1]) if cancha else None),
-                         ('duracion', int(duracion[1]) if duracion else None)]:
+                         ('cancha', cancha_valor),
+                         ('duracion', duracion_valor)]:
         if valor is not None:
             contexto[clave] = valor
-    servicio.guardar(cliente, contexto)
+    if contexto.get('fecha'):
+        try:
+            fecha_parcial = datetime.strptime(contexto['fecha'], '%Y-%m-%d').date()
+        except (ValueError, TypeError):
+            return 'Esa fecha no es válida. Indica una fecha futura con el formato YYYY-MM-DD.'
+        if fecha_parcial < datetime.now(ZONA).date():
+            return 'La fecha debe ser hoy o una fecha futura. Indica cuándo quieres jugar.'
+    if contexto.get('hora'):
+        try:
+            hora_parcial = datetime.strptime(contexto['hora'], '%H:%M')
+        except (ValueError, TypeError):
+            return 'Esa hora no es válida. Indica una hora con el formato HH:MM.'
+        if hora_parcial.minute not in (0, 30) or not 8 <= hora_parcial.hour < 23:
+            return 'Los inicios son cada 30 minutos, entre las 08:00 y las 22:30. Indica otro horario.'
     if re.search(r'\b(pagar|pago|pagos|webpay)\b', mensaje.lower()):
         return ('Puedes usar «Confirmar y pagar con Webpay (prueba)» en la propuesta o '
                 '«Pagar con Webpay (prueba)» en Mis reservas. Se abre el formulario de Transbank '
@@ -83,7 +135,7 @@ def conversar(cliente, mensaje):
     if 'horarios' in mensaje.lower() and not fecha and not hora:
         return 'Abrimos de 08:00 a 23:00. Las reservas comienzan cada 30 minutos y duran 60, 90 o 120 minutos. Para consultar disponibilidad necesito cancha, fecha y hora.'
     if re.search(r'\b(cancelar|cancelación)\b', mensaje.lower()):
-        return 'Abre Mis reservas, elige tu partido y pulsa Cancelar. Revisa el diálogo y confirma para liberar el horario.'
+        return 'Selecciona tu reserva en los botones del chat. Cancelar es gratis con 4 horas o más de anticipación; con menos de 4 horas, el cargo es del 20% con Webpay de prueba. Verás el monto antes de confirmar. También puedes hacerlo desde Mis reservas.'
     if 'reservas' in mensaje.lower():
         filas = servicio.listar(cliente)
         return f'Tienes {sum(r["estado"] == "activa" for r in filas)} reservas activas. Puedes verlas y cancelarlas en «Mis reservas».'
@@ -92,12 +144,53 @@ def conversar(cliente, mensaje):
         return 'Datos que recuerdo de esta sesión: ' + json.dumps(resumen, ensure_ascii=False)
     faltan = [k for k in ('fecha', 'hora', 'cancha', 'duracion') if not contexto.get(k)]
     if faltan:
+        servicio.guardar(cliente, contexto)
         return 'Para preparar tu reserva me falta: ' + ', '.join(faltan) + '. Ejemplo: cancha 1, 2026-12-10 a las 19:00, 60 minutos. También puedes usar el formulario.'
+    try:
+        servicio.validar(contexto['cancha'], contexto['fecha'] + ' ' + contexto['hora'], contexto['duracion'])
+    except (ValueError, TypeError):
+        return ('Ese horario o duración no es válido. Abrimos de 08:00 a 23:00, con inicios cada 30 minutos '
+                'y duración de 60, 90 o 120 minutos. Para 120 minutos, el último inicio es a las 21:00. '
+                'Indica una fecha futura y un horario dentro de ese rango para continuar.')
+    servicio.guardar(cliente, contexto)
     resultado = servicio.proponer(cliente, contexto['cancha'], contexto['fecha'] + ' ' + contexto['hora'], contexto['duracion'])
     servicio.evento(cliente, 'plan_demo', {'pasos': ['recuperar datos', 'consultar', 'proponer', 'esperar confirmación']})
     if 'error' in resultado:
         return 'Ese horario está ocupado. Consulta las alternativas en el formulario para elegir otro horario.'
-    return f'La cancha {resultado["cancha"]} está disponible el {resultado["inicio"]} por ${resultado["precio_clp"]:,} CLP. Revisa la propuesta y pulsa «Confirmar reserva».'
+    return f'La cancha {resultado["cancha"]} está disponible el {resultado["inicio"]} por ${resultado["precio_clp"]:,} CLP. Revisa la propuesta y continúa con Webpay de prueba.'
+
+
+def responder_chat(cliente, mensaje):
+    with trazar('web'):
+        return _responder_chat(cliente, mensaje)
+
+
+def _responder_chat(cliente, mensaje):
+    contexto = servicio.recordar(cliente)
+    def guiado():
+        fijar_modo('contingencia_cuota')
+        from alcance import consulta_objeto_perdido
+        if consulta_objeto_perdido(mensaje):
+            return conversar(cliente, mensaje)
+        orientacion = orientar(mensaje)
+        respuesta = orientacion['respuesta'] if orientacion else conversar_guiado(cliente, mensaje)
+        fijar_modo('contingencia_cuota')
+        return 'Modo guiado: la IA está temporalmente sin cuota. ' + respuesta
+    if contexto.get('ia_reintentar_en', 0) > time.time():
+        return guiado()
+    try:
+        return conversar(cliente, mensaje)
+    except Exception as error:
+        cuerpo = getattr(error, 'body', None)
+        datos = cuerpo.get('error', cuerpo) if isinstance(cuerpo, dict) else {}
+        sin_cuota = getattr(error, 'status_code', None) == 429 or (
+            isinstance(datos, dict) and datos.get('code') in {'credit_balance_exhausted', 'insufficient_quota'})
+        if not sin_cuota:
+            raise
+        contexto = servicio.recordar(cliente)
+        contexto['ia_reintentar_en'] = time.time() + 300
+        servicio.guardar(cliente, contexto)
+        return guiado()
 
 
 @app.before_request
@@ -226,11 +319,17 @@ def operar(accion):
         with lock:
             if accion == 'webpay-crear':
                 resultado = PagosWebpay(servicio).crear(cliente, datos.get('codigo'))
+            elif accion == 'cancelacion-cotizar':
+                resultado = PagosWebpay(servicio).cotizar_cancelacion(cliente, datos.get('codigo'))
+            elif accion == 'cancelacion-pagar':
+                resultado = PagosWebpay(servicio).crear(cliente, datos.get('codigo'), concepto='cancelacion')
             elif accion == 'webpay-estado':
                 pagos = PagosWebpay(servicio)
                 codigo = datos.get('codigo', '')
                 if not isinstance(codigo, str) or not re.fullmatch(r'[a-f0-9]{12}', codigo):
                     raise ValueError('Código de reserva inválido.')
+                if datos.get('concepto') == 'cancelacion':
+                    codigo = 'cancelacion_' + codigo
                 registro = pagos.repo.obtener(codigo)
                 if not registro or registro['cliente'] != cliente or not registro.get('token'):
                     raise ValueError('Pago no encontrado para tu cuenta.')
@@ -255,7 +354,7 @@ def operar(accion):
                     resultado['notificacion'] = notificar(cliente, resultado, 'confirmacion')
             elif accion == 'cancelar':
                 reserva = next((r for r in servicio.listar(cliente) if r['id'] == str(datos['codigo'])), None)
-                resultado = servicio.cancelar(cliente, str(datos['codigo']))
+                resultado = PagosWebpay(servicio).cancelar(cliente, str(datos['codigo']))
                 if resultado.get('cancelada') and reserva:
                     resultado['notificacion'] = notificar(cliente, reserva, 'cancelacion')
             elif accion == 'notificaciones':
@@ -266,9 +365,14 @@ def operar(accion):
                 servicio.guardar(cliente, contexto)
                 resultado = {'activas': datos['activas']}
             elif accion == 'chat':
-                mensaje = str(datos['mensaje']).strip()
+                valor_mensaje = datos.get('mensaje')
+                if not isinstance(valor_mensaje, str):
+                    return jsonify(error='El mensaje debe ser texto.'), 400
+                mensaje = valor_mensaje.strip()
                 if not mensaje or len(mensaje) > 2000:
-                    raise ValueError('Escribe un mensaje de hasta 2000 caracteres')
+                    return jsonify(error='Escribe un mensaje de hasta 2000 caracteres.'), 400
+                if contiene_sensible(mensaje):
+                    return jsonify(error=AVISO_PRIVACIDAD), 400
                 cola = _turnos[cliente]
                 ahora = time.monotonic()
                 while cola and ahora - cola[0] > 60:
@@ -276,13 +380,16 @@ def operar(accion):
                 if len(cola) >= 6:
                     return jsonify(error='Espera un momento: máximo 6 mensajes por minuto.'), 429
                 cola.append(ahora)
-                respuesta = conversar(cliente, mensaje)
+                respuesta = responder_chat(cliente, mensaje)
                 contexto = servicio.recordar(cliente)
                 chat = contexto.get('chat_web', [])
-                chat.extend([{'rol': 'user', 'texto': mensaje}, {'rol': 'assistant', 'texto': respuesta}])
+                acciones = (orientar(mensaje) or {}).get('acciones', [])
+                if not acciones:
+                    acciones = opciones_reserva(mensaje, respuesta, contexto)
+                chat.extend([{'rol': 'user', 'texto': mensaje}, {'rol': 'assistant', 'texto': respuesta, 'acciones': acciones}])
                 contexto['chat_web'] = chat[-40:]
                 servicio.guardar(cliente, contexto)
-                resultado = {'respuesta': respuesta}
+                resultado = {'respuesta': respuesta, 'acciones': acciones}
             else:
                 return jsonify(error='Ruta desconocida'), 404
         return jsonify(resultado)
@@ -305,6 +412,8 @@ def operar(accion):
             return jsonify(error='El proveedor de IA rechazó la clave configurada. El administrador debe revisar la clave del backend. Puedes reservar con el formulario.'), 503
         if accion == 'chat' and getattr(error, 'status_code', None) == 429:
             return jsonify(error='Se alcanzó la cuota del proveedor de IA. Espera e intenta nuevamente; puedes reservar con el formulario.'), 429
+        if accion == 'chat':
+            return jsonify(error='No pude responder tu consulta en este momento. Intenta de nuevo o utiliza la sección Contacto.'), 503
         return jsonify(error='No fue posible completar la operación. Revisa tus reservas antes de volver a confirmar.'), 503
 
 

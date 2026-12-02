@@ -1,0 +1,9 @@
+{
+  "fecha_utc": "2026-12-01T03:11:10.306228+00:00",
+  "ejecutadas": 98,
+  "fallos": 0,
+  "errores": 0,
+  "omitidas": 0,
+  "correcto": true,
+  "alcance": "Suite local con red bloqueada. Dobles para servicios externos. Incluye m\u00e9todos heredados."
+}

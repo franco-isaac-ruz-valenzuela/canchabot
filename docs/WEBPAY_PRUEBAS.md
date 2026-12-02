@@ -88,3 +88,19 @@ Este recorrido usa el sandbox y no representa un cobro real ni valida Firestore.
 
 Fuentes: [referencia REST](https://github.com/TransbankDevelopers/transbank-developers-docs/blob/master/referencia/webpay/README.md),
 [flujo oficial](https://github.com/TransbankDevelopers/transbank-developers-docs/blob/master/documentacion/webpay-plus/README.md).
+## Cancelación y contacto (21 de octubre de 2026)
+
+- Cancelar con 4 horas o más es gratis. Con menos de 4 horas, antes del inicio,
+  se requiere un cargo del 20% del total, adicional al pago del partido si existe.
+- El diálogo consulta el monto al servidor. El cargo se guarda por separado con
+  clave `cancelacion_<codigo>` y solo cancela después de verificar AUTHORIZED,
+  monto, orden, sesión y código de respuesta del proveedor.
+- Rechazo o abandono mantiene la reserva activa. Un retorno repetido puede
+  completar una cancelación interrumpida sin volver a confirmar el pago.
+- No hay devolución automática del pago del partido. Todo sigue en integración.
+- El chat permite seleccionar una reserva y abrir la confirmación. Las acciones
+  finales siguen en la aplicación y requieren confirmación explícita.
+- Contacto registra consultas de cuentas verificadas (Firestore en nube y SQLite
+  en local). No envía mensajes a terceros ni promete respuesta inmediata.
+- El pie de página incluye información propia del prototipo; no copia datos ni
+  condiciones comerciales del sitio de referencia.

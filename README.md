@@ -1,10 +1,62 @@
-# CanchaBot - Evaluación Parcial 2, ISY0101
+# CanchaBot - Evaluación Parcial 3, ISY0101
 
 Agente para un complejo deportivo ficticio: recupera preferencias, completa datos,
 consulta disponibilidad, ofrece alternativas, cotiza y registra reservas tras la
 confirmación explícita del cliente. Incluye cancelación, correo opcional y Webpay Plus de prueba.
 El estudiante indicó que el cambio de proyecto respecto de la EP1 fue conversado
 con el profesor. Esta entrega desarrolla el caso CanchaBot.
+
+## EP3: monitoreo y trazabilidad
+
+La EP3 incorpora trazas de turnos, modelo y herramientas, métricas de calidad y
+rendimiento, y un dashboard local con filtros y carga de JSONL nuevos. Conserva
+las funcionalidades y antecedentes de la EP2 descritos más abajo.
+
+Con el entorno instalado, abrir el dashboard sin claves ni conexión a Firestore:
+
+```powershell
+.\.venv\Scripts\python.exe dashboard_ep3.py
+```
+
+Abrir <http://127.0.0.1:8001/monitoreo/>. También se puede ejecutar `INICIAR_EP3.ps1`.
+La fuente inicial es Groq real. El botón «Ejecutar con Groq» genera nuevas
+mediciones con el agente y sus herramientas. Las pruebas con dobles están separadas.
+Para una campaña propia, cargar su archivo JSONL con el botón del dashboard.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -v
+.\.venv\Scripts\python.exe escenarios_ep3.py --modelo groq --repeticiones 2 --salida output\mi_campana_ep3
+```
+
+La carpeta de campaña debe ser nueva. El runner mide cinco escenarios y retorna
+código 1 si hay comprobaciones fallidas, excepciones o trazas no persistidas.
+`--modelo groq` es la opción predeterminada y usa la cuota de Groq.
+`--modelo doble` ejecuta pruebas locales sin solicitudes remotas.
+
+- [Groq real: uso, resultados y hallazgos actuales](docs/GROQ_EP3.md).
+- [Arquitectura de instrumentación, esquema, fórmulas y ejecución](docs/OBSERVABILIDAD_EP3.md).
+- [Hallazgos con IDs y evidencia visual](docs/HALLAZGOS_EP3.md).
+- [Recomendaciones, protocolos y pruebas de seguridad](docs/recomendaciones.md).
+- [Matriz EP3 y pendientes](docs/EVALUACION_EP3.md).
+- [Guía de presentación individual](docs/GUIA_PRESENTACION_EP3.md).
+- [Diapositivas de la campaña base](docs/presentacion_ep3.pdf) y [actualización con Groq](docs/GROQ_EP3.md).
+
+Evidencia actual: diez ejecuciones reales con Groq en cinco escenarios, 47.400
+tokens reportados y 103 métodos de prueba locales aprobados. Se conservan también
+las veinte ejecuciones con doble como referencia. La conexión a Groq se corrigió
+usando los certificados de confianza del sistema, con verificación TLS activa.
+Falta revisar visualmente el dashboard en el equipo de presentación; la apertura
+automática del navegador fue rechazada por permisos.
+
+Las trazas vivas van a `output/observabilidad/ejecuciones.jsonl`, sin mensajes ni
+identidad. `OBSERVABILIDAD_ACTIVA` y `OBSERVABILIDAD_ARCHIVO` controlan persistencia
+y destino. El dashboard independiente carga `.env` al iniciar una campaña Groq. Para
+un destino personalizado de trazas vivas, exportar también la variable de ruta. El monitoreo está restringido al equipo local y desactivado en nube.
+No se publica telemetría operacional en la entrega.
+
+`preparar_entrega.py` genera `output/CanchaBot_EP3.zip`, con JSONL ficticios y
+material visual, sin bases, entornos ni archivos privados de configuración.
+La revisión local no acredita publicación en GitHub ni envío al docente.
 
 ## Instalación y validación sin claves
 
@@ -217,3 +269,11 @@ langchain-groq 1.1.3, checkpoint-sqlite 3.1.2, Flask 3.1.3 y firebase-admin 7.7.
 - [Transacciones SQLite](https://www.sqlite.org/lang_transaction.html).
 - [Transacciones Firestore](https://firebase.google.com/docs/firestore/manage-data/transactions).
 - Pauta del estudiante `EP2_ISY0101_Estudiante.pdf`, ISY0101, indicadores IE1 a IE10.
+## Organización del proyecto
+
+`frontend/`: interfaz; `docs/`: documentación y evidencias; `output/`: entregables,
+previsualizaciones y archivo local; archivos Python de la raíz: aplicación y pruebas.
+Las capturas antiguas y materiales temporales se conservan en
+`output/archivo-local/`, fuera de la entrega ZIP y del despliegue.
+Las carpetas `.venv`, `.tools`, `.gcloud` y `.vercel` son herramientas/configuración
+locales; no son basura y no deben eliminarse para una limpieza visual.

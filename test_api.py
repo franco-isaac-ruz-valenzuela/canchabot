@@ -76,9 +76,35 @@ class PruebasAPI(unittest.TestCase):
         with patch('servidor.verificar', return_value={'uid': 'ana', 'email': ''}), \
                 patch('servidor.conversar', side_effect=error):
             respuesta = self.client.post('/api/chat', json={'mensaje': 'hola'})
-            self.assertEqual(respuesta.status_code, 429)
-            self.assertIn('cuota', respuesta.get_json()['error'])
+            self.assertEqual(respuesta.status_code, 200)
+            self.assertIn('Modo guiado', respuesta.get_json()['respuesta'])
             self.assertNotIn('confidencial', respuesta.get_data(as_text=True))
+
+    def test_guiado_prepara_propuesta_sin_confirmar_ni_reintentar_ia(self):
+        error = RuntimeError('cuota')
+        error.status_code = 429
+        uid = 'guiado_' + Path(self.tmp.name).name
+        with patch('servidor.verificar', return_value={'uid': uid, 'email': ''}), patch('servidor.conversar', side_effect=error) as modelo:
+            primero = self.client.post('/api/chat', json={'mensaje': 'hola'})
+            self.assertEqual(primero.status_code, 200)
+            segundo = self.client.post('/api/chat', json={'mensaje': 'Cancha Norte ' + self.inicio + ' por 1 hora'})
+            self.assertEqual(segundo.status_code, 200)
+            self.assertIn('Webpay', segundo.json['respuesta'])
+            self.assertEqual(modelo.call_count, 1)
+            self.assertTrue(self.servicio.recordar(uid).get('propuesta'))
+            self.assertEqual(self.servicio.listar(uid), [])
+            self.assertEqual(segundo.json['acciones'][0]['destino'], 'propuesta')
+
+    def test_ayudame_a_reservar_completa_pasos_sin_llm(self):
+        with patch('servidor.llm_configurado', side_effect=AssertionError('No debe depender de IA')):
+            respuesta = servidor.conversar('pasos', 'ayudame a reservar')
+            self.assertIn('Elige una cancha', respuesta)
+            self.assertIn('me falta', servidor.conversar('pasos', 'Quiero consultar la cancha 1.'))
+            self.assertIn('me falta', servidor.conversar('pasos', 'Quiero una duración de 60 minutos.'))
+            final = servidor.conversar('pasos', 'Quiero jugar el ' + self.inicio)
+            self.assertIn('Webpay', final)
+            self.assertTrue(self.servicio.recordar('pasos').get('propuesta'))
+            self.assertEqual(self.servicio.listar('pasos'), [])
 
     def test_origen_vercel_exacto(self):
         with patch('servidor.verificar', return_value={'uid': 'ana', 'email': ''}), \

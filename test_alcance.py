@@ -4,6 +4,16 @@ from alcance import permitido, DecisionAlcance, RECHAZO
 
 
 class PruebasAlcance(unittest.TestCase):
+    def test_objetos_perdidos_respuesta_sin_dependencia_del_llm(self):
+        import servidor
+        from alcance import consulta_objeto_perdido
+        with patch('servidor.cargar'), patch('servidor.llm_configurado', side_effect=RuntimeError('IA no disponible')):
+            for mensaje in ('que hago con mis objeto perdidos', 'Perdí mi mochila', 'Se me quedó el celular en la cancha', 'objetos olvidados'):
+                self.assertTrue(permitido(mensaje))
+                self.assertIn('selecciona Objetos olvidados', servidor.conversar('prueba', mensaje))
+        self.assertFalse(consulta_objeto_perdido('Olvidé mi contraseña'))
+        self.assertFalse(consulta_objeto_perdido('Perdí mi reserva'))
+
     def test_programacion_se_rechaza_sin_llamar_modelo(self):
         modelo = Mock()
         for mensaje in ('haz un hola mundo', 'Escribe hello world',

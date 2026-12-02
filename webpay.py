@@ -148,7 +148,29 @@ class PagosWebpay:
         self.repo = RepositorioPagos(servicio)
         self.cliente = cliente_webpay or ClienteWebpayPrueba()
 
-    def crear(self, cliente, codigo):
+    def cotizar_cancelacion(self, cliente, codigo):
+        reserva = next((r for r in self.servicio.listar(cliente) if r['id'] == codigo and r['estado'] == 'activa'), None)
+        if not reserva:
+            raise ValueError('No existe una reserva activa propia para cancelar.')
+        inicio = datetime.strptime(reserva['inicio'], '%Y-%m-%d %H:%M').replace(tzinfo=ZONA)
+        restante = inicio - datetime.now(ZONA)
+        if restante.total_seconds() <= 0:
+            raise ValueError('No puedes cancelar un partido que ya comenzó.')
+        monto = (reserva['precio'] * 20 + 99) // 100 if restante < timedelta(hours=4) else 0
+        return {'codigo': codigo, 'monto': monto, 'porcentaje': 20, 'horas': 4,
+                'inicio': reserva['inicio'], 'cancha': reserva['cancha'], 'ambiente': 'integracion'}
+
+    def cancelar(self, cliente, codigo):
+        if not any(r['id'] == codigo and r['estado'] == 'activa' for r in self.servicio.listar(cliente)):
+            return {'cancelada': False, 'codigo': codigo}
+        cotizacion = self.cotizar_cancelacion(cliente, codigo)
+        if cotizacion['monto']:
+            raise ValueError('Esta cancelación requiere pagar el cargo del 20% con Webpay de prueba.')
+        return self.servicio.cancelar(cliente, codigo)
+
+    def crear(self, cliente, codigo, concepto='reserva'):
+        if concepto not in {'reserva', 'cancelacion'}:
+            raise ValueError('Concepto de pago inválido.')
         if not habilitado():
             raise ValueError('Webpay de prueba está desactivado.')
         if not isinstance(codigo, str) or not re.fullmatch(r'[a-f0-9]{12}', codigo):
@@ -158,11 +180,19 @@ class PagosWebpay:
             raise ValueError('No existe una reserva activa propia para pagar.')
         if reserva['inicio'] <= datetime.now(ZONA).strftime('%Y-%m-%d %H:%M'):
             raise ValueError('Solo puedes pagar reservas futuras.')
+        codigo_reserva = codigo
+        monto = reserva['precio']
+        if concepto == 'cancelacion':
+            monto = self.cotizar_cancelacion(cliente, codigo)['monto']
+            if not monto:
+                raise ValueError('La cancelación es gratuita; confirma sin pagar.')
+            codigo = 'cancelacion_' + codigo
         previo = self.repo.obtener(codigo)
         if previo and previo['estado'] in {'pendiente', 'verificando'} and previo.get('token'):
             # Reconciliar antes de permitir otro intento evita repetir un pago aprobado.
             self.resolver(previo['token'], confirmar=False)
-        nueva = {'codigo': codigo, 'cliente': cliente, 'monto': reserva['precio'],
+        nueva = {'codigo': codigo, 'cliente': cliente, 'monto': monto,
+                 'concepto': concepto, 'reserva': codigo_reserva,
                  'orden': 'CB' + uuid.uuid4().hex[:24], 'sesion': uuid.uuid4().hex,
                  'estado': 'creando', 'fecha': datetime.now(ZONA).isoformat()}
 
@@ -204,10 +234,10 @@ class PagosWebpay:
         if not registro:
             raise ValueError('Pago no encontrado.')
         if registro['estado'] == 'pagado_prueba':
-            return registro
+            return self._completar(registro)
         registro = self.repo.actualizar(registro, estado='verificando')
         if registro['estado'] == 'pagado_prueba':
-            return registro
+            return self._completar(registro)
         try:
             if confirmar:
                 try:
@@ -226,10 +256,16 @@ class PagosWebpay:
         if not coincide:
             raise WebpayNoDisponible('El resultado del pago requiere revisión.')
         if resultado.get('status') == 'AUTHORIZED' and type(resultado.get('response_code')) is int and resultado['response_code'] == 0:
-            return self.repo.actualizar(registro, estado='pagado_prueba')
+            return self._completar(self.repo.actualizar(registro, estado='pagado_prueba'))
         if resultado.get('status') in {'FAILED', 'REVERSED', 'NULLIFIED'}:
             return self.repo.actualizar(registro, estado='rechazado')
         if resultado.get('status') == 'INITIALIZED':
             return self.repo.actualizar(registro, estado='pendiente')
         # Estado desconocido o AUTHORIZED inconsistente: no permitir otro cobro.
         raise WebpayNoDisponible('El resultado del pago requiere revisión.')
+
+    def _completar(self, registro):
+        if registro.get('concepto') == 'cancelacion' and registro['estado'] == 'pagado_prueba':
+            # Idempotente: un retorno repetido puede completar una escritura interrumpida.
+            self.servicio.cancelar(registro['cliente'], registro['reserva'])
+        return registro

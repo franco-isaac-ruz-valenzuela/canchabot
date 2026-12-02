@@ -1,0 +1,9 @@
+{
+  "correcto": true,
+  "ejecuciones_reales": 10,
+  "tokens_reportados": 47400,
+  "pruebas_locales": 103,
+  "calculos_js_python": "coinciden",
+  "tls": "verificacion activa con certificados del sistema",
+  "revision_visual": "pendiente"
+}

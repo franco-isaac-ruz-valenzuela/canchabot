@@ -13,3 +13,6 @@ __pycache__
 *service-account*.json
 firebase-admin*.json
 sources
+tmp
+output
+docs
