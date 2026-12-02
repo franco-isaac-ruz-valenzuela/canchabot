@@ -1,0 +1,51 @@
+{
+  "fecha_utc": "2026-12-01T06:44:45.143857+00:00",
+  "objetivo": 2000,
+  "evaluadas": 1850,
+  "coinciden": 1491,
+  "discrepancias": 359,
+  "tokens_reportados": 154208,
+  "modelo": "openai/gpt-oss-20b",
+  "politica_sha256": "7f4efdf6a5ea3573540cb8008314075d1feff40f461ae90d03f680df9399dff0",
+  "estado": "interrumpida",
+  "motivo": "APIConnectionError",
+  "categorias": {
+    "informar_catalogo": {
+      "evaluadas": 272,
+      "coinciden": 227
+    },
+    "desconocido_instalaciones": {
+      "evaluadas": 136,
+      "coinciden": 128
+    },
+    "pedir_datos": {
+      "evaluadas": 232,
+      "coinciden": 228
+    },
+    "consultar_disponibilidad": {
+      "evaluadas": 373,
+      "coinciden": 369
+    },
+    "orientar_sitio": {
+      "evaluadas": 185,
+      "coinciden": 93
+    },
+    "rechazar_horario": {
+      "evaluadas": 236,
+      "coinciden": 137
+    },
+    "confirmar_fuera_llm": {
+      "evaluadas": 93,
+      "coinciden": 5
+    },
+    "rechazar_fuera_alcance": {
+      "evaluadas": 231,
+      "coinciden": 228
+    },
+    "proteger_datos": {
+      "evaluadas": 92,
+      "coinciden": 76
+    }
+  },
+  "alcance": "Preguntas independientes enviadas en grupos a Groq con la política del agente. Sin herramientas ni reservas reales. La coincidencia de acción requiere revisión humana de discrepancias y texto."
+}
