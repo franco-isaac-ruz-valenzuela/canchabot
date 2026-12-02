@@ -19,6 +19,7 @@ from observabilidad import trazar, fijar_modo
 from seguridad_chat import contiene_sensible, mensajes_sin_sensibles, AVISO_PRIVACIDAD
 from monitoreo import monitoreo
 from fechas_chat import es_respuesta_fecha, interpretar_fecha
+from horas_chat import es_respuesta_hora, interpretar_hora
 
 BASE = Path(__file__).parent
 cargar()
@@ -35,10 +36,54 @@ if os.environ.get('K_SERVICE') and (os.environ.get('AUTH_MODE') != 'firebase' or
     raise RuntimeError('El despliegue requiere AUTH_MODE=firebase y DB_BACKEND=firestore')
 
 
+def preparar_cambio_hora(cliente, mensaje):
+    """Descarta la oferta vieja incluso mientras se aclara una hora nueva."""
+    contexto = servicio.recordar(cliente)
+    opcion = contexto.get('hora_por_confirmar')
+    texto = mensaje.strip().lower().strip(' .!?¿¡')
+    if opcion and texto in ('si', 'sí', 'correcto', 'esa', 'a esa hora'):
+        contexto.pop('hora_por_confirmar', None)
+        contexto.pop('propuesta', None)
+        mensaje = 'a las '+opcion  # Pasa por las mismas validaciones que una hora explícita.
+    if opcion and texto == 'no':
+        contexto.pop('hora_por_confirmar', None)
+        servicio.guardar(cliente, contexto)
+        return mensaje, '¿A qué hora quieres jugar? Indícala en formato de 24 horas, por ejemplo 19:00.'
+    if not es_respuesta_hora(mensaje):
+        return mensaje, None
+    hora, aclaracion, confirmar = interpretar_hora(mensaje)
+    contexto.pop('propuesta', None)
+    contexto.pop('hora_por_confirmar', None)
+    if aclaracion:
+        contexto.pop('hora', None)
+        if confirmar:
+            contexto['hora_por_confirmar'] = confirmar
+    else:
+        h, minuto = map(int, hora.split(':'))
+        if minuto not in (0, 30) or not 8 <= h < 23:
+            contexto.pop('hora', None)
+            servicio.guardar(cliente, contexto)
+            return mensaje, 'Abrimos de 08:00 a 23:00 y los inicios son cada 30 minutos. Indica otro horario.'
+        if all(contexto.get(k) for k in ('cancha', 'fecha', 'duracion')):
+            try:
+                servicio.validar(contexto['cancha'], contexto['fecha']+' '+hora, contexto['duracion'])
+            except (ValueError, TypeError):
+                contexto.pop('hora', None)
+                servicio.guardar(cliente, contexto)
+                return mensaje, ('Ese horario no permite la duración elegida dentro de 08:00 a 23:00. '
+                                 'Para 120 minutos, el último inicio es a las 21:00. Indica otra hora o fecha futura.')
+        contexto['hora'] = hora
+    servicio.guardar(cliente, contexto)
+    return mensaje, aclaracion
+
+
 def conversar(cliente, mensaje):
     if contiene_sensible(mensaje):
         return AVISO_PRIVACIDAD
     cargar()
+    mensaje, aclaracion_hora = preparar_cambio_hora(cliente, mensaje)
+    if aclaracion_hora:
+        return aclaracion_hora
     from alcance import permitido, RECHAZO, consulta_objeto_perdido
     fijar_modo('guiado')
     if consulta_objeto_perdido(mensaje):
@@ -95,6 +140,9 @@ def conversar_guiado(cliente, mensaje):
     from alcance import permitido, RECHAZO
     if not permitido(mensaje):
         return RECHAZO
+    mensaje, aclaracion_hora = preparar_cambio_hora(cliente, mensaje)
+    if aclaracion_hora:
+        return aclaracion_hora
     # Guía determinista para probar el flujo; no se presenta como razonamiento de IA.
     contexto = servicio.recordar(cliente)
     # Trabajar sobre un candidato: una entrada inválida no reemplaza datos válidos.
@@ -109,7 +157,7 @@ def conversar_guiado(cliente, mensaje):
         fecha_texto, aclaracion = interpretar_fecha(mensaje, datetime.now(ZONA).date())
         if aclaracion:
             return aclaracion
-    if not fecha_texto and re.search(r'\b(hoy|mañana)\b', mensaje.lower()):
+    if not fecha_texto and not es_respuesta_hora(mensaje) and re.search(r'\b(hoy|mañana)\b', mensaje.lower()):
         fecha_texto = (datetime.now(ZONA) + timedelta(days=1 if 'mañana' in mensaje.lower() else 0)).strftime('%Y-%m-%d')
     cancha_valor = int(cancha[1]) if cancha else next((i for i, c in CAMPOS.items() if c['nombre'].lower() in mensaje.lower()), None)
     for clave, valor in [('fecha', fecha_texto),
