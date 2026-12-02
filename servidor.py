@@ -317,6 +317,13 @@ def fotografia(archivo):
     return send_from_directory(BASE / 'frontend' / 'media', archivo)
 
 
+@app.get('/metricas.js')
+@app.get('/analisis-jsonl.js')
+def scripts_analisis():
+    # Código de lectura local; no expone registros ni habilita el monitor remoto.
+    return send_from_directory(BASE / 'frontend', request.path.lstrip('/'))
+
+
 @app.get('/api/config')
 def configuracion_publica():
     return jsonify(firebase={'apiKey': os.environ.get('FIREBASE_API_KEY', ''),

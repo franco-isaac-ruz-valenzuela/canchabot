@@ -283,6 +283,7 @@ $('cancel-yes').onclick=async()=>{
 };
 
 function pantallaSesion(user){
+ globalThis.CanchaJSONL?.limpiar?.();
  sesionLista=!!user;
  $('main-nav').hidden=!user;$('verification-screen').hidden=true;
  $('chat-launcher').hidden=!user;cerrarChat();$('booking-section').hidden=true;
@@ -296,7 +297,7 @@ function pantallaSesion(user){
  $('message').value='';$('password').value='';
  if($('cancel-dialog').open)$('cancel-dialog').close();
  if(user){const ball=document.querySelector('.brand-icon');ball.style.animation='none';void ball.offsetWidth;ball.style.animation='';}
- navegar(['inicio','canchas','reservas','ayuda','contacto'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio',false);
+ navegar(['inicio','canchas','reservas','ayuda','contacto','monitoreo'].includes(location.hash.slice(1))?location.hash.slice(1):'inicio',false);
 }
 const errores={
  'auth/invalid-credential':'El correo o la contraseña no son correctos.',
@@ -322,21 +323,23 @@ $('show-password').onclick=()=>{const visible=$('password').type==='password';$(
 $('logout').onclick=async()=>{if(firebaseAuth)await authSdk.signOut(firebaseAuth);};
 
 function navegar(vista,subir=true,guardar=true){
- if(!['inicio','canchas','reservas','ayuda','contacto'].includes(vista))vista='inicio';
+ if(!['inicio','canchas','reservas','ayuda','contacto','monitoreo'].includes(vista))vista='inicio';
  $('contact-page').hidden=vista!=='contacto';
- $('workspace').hidden=!sesionLista||vista==='contacto';
- $('auth-screen').hidden=sesionLista||vista==='contacto';
+ $('monitor-page').hidden=vista!=='monitoreo';
+ if(vista==='monitoreo')$('verification-screen').hidden=true;
+ $('workspace').hidden=!sesionLista||['contacto','monitoreo'].includes(vista);
+ $('auth-screen').hidden=sesionLista||['contacto','monitoreo'].includes(vista);
  $('support-submit').disabled=!sesionLista;
  $('contact-page').querySelector('.support-panel>.subtle').textContent=sesionLista?'Registra tu consulta y conserva el código para identificarla.':'Inicia sesión para registrar tu consulta y obtener un código de seguimiento.';
  $('support-status').textContent=sesionLista?'':'Inicia sesión para registrar tu consulta.';
  currentView=vista;
- $('home-hero').hidden=vista!=='inicio';$('home-steps').hidden=vista!=='inicio';
+ $('home-hero').hidden=vista!=='inicio';$('home-monitor').hidden=vista!=='inicio';$('home-steps').hidden=vista!=='inicio';
  $('court-catalog').hidden=vista!=='canchas';$('home-about').hidden=vista!=='inicio';
  $('reservation-section').hidden=vista!=='reservas';$('help-section').hidden=vista!=='ayuda';
  $('booking-section').hidden=vista!=='canchas'||!bookingOpen;
  for(const b of document.querySelectorAll('#main-nav [data-view]')){b.classList.toggle('active',b.dataset.view===vista);if(b.dataset.view===vista)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
  if(guardar && location.hash!=='#'+vista)history.pushState(null,'',location.pathname+location.search+'#'+vista);
- document.title={inicio:'CanchaBot — Tu próximo partido',canchas:'Canchas — CanchaBot',reservas:'Mis reservas — CanchaBot',ayuda:'Ayuda — CanchaBot',contacto:'Contacto — CanchaBot'}[vista];
+ document.title={inicio:'CanchaBot — Tu próximo partido',canchas:'Canchas — CanchaBot',reservas:'Mis reservas — CanchaBot',ayuda:'Ayuda — CanchaBot',contacto:'Contacto — CanchaBot',monitoreo:'Monitoreo — CanchaBot'}[vista];
  for(const section of document.querySelectorAll('#workspace > section')){section.classList.remove('view-enter');if(!section.hidden){void section.offsetWidth;section.classList.add('view-enter');}}
  if(subir)window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -440,3 +443,7 @@ for(const id of ['court-dialog','policy-dialog','cancel-dialog']){
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();
  });
 }
+
+// El lector de archivos solo usa memoria del navegador.
+globalThis.CanchaJSONL.iniciar();
+if(location.hash==='#monitoreo')navegar('monitoreo',false,false);

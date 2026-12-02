@@ -7,6 +7,7 @@ BASE = Path(__file__).parent
 
 def main():
     archivos = set(BASE.glob('*.py')) | set(BASE.glob('*.md')) | set(BASE.glob('requirements*.txt'))
+    archivos.update(BASE.glob('test_*.cjs'))
     archivos.update(BASE / n for n in ('.env.example', '.gitignore', '.dockerignore',
                     '.vercelignore', 'Dockerfile', 'vercel.json', 'firebase.json', 'firestore.rules', 'INICIAR.ps1', 'INICIAR_EP3.ps1'))
     for carpeta in ('frontend', 'docs'):

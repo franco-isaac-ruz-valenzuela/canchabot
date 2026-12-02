@@ -39,6 +39,8 @@ def pagina():
 
 @monitoreo.get('/<archivo>')
 def recurso(archivo):
+    if archivo == 'metricas.js':
+        return send_from_directory(BASE / 'frontend', archivo)
     if archivo not in ('monitoreo.css', 'monitoreo.js'):
         abort(404)
     return send_from_directory(BASE / 'frontend/monitoreo', archivo)
